@@ -9,7 +9,7 @@ WORKDIR /app
 # Install only runtime dependencies to keep the image small.
 COPY requirements.txt .
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
+    && apt-get install -y --no-install-recommends curl wget \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --upgrade pip \
     && pip install -r requirements.txt
