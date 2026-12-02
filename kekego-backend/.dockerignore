@@ -1,0 +1,16 @@
+# Keep the production image lean: never ship local/dev artifacts.
+.env
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+media/
+staticfiles/
+backups/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.git/
+.github/
+tests/
+scripts/loadtest.py

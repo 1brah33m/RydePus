@@ -7,6 +7,14 @@ from .base import env, resolve_allowed_hosts, resolve_databases
 
 DEBUG = False
 
+# Serve static files (admin, DRF browsable API) directly from gunicorn via
+# WhiteNoise. No separate static server/container is needed on Coolify.
+MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
 # Allowed hosts must be explicit and non-empty in production.
 ALLOWED_HOSTS = resolve_allowed_hosts(required=True)
 
