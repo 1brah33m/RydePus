@@ -1,7 +1,8 @@
 import logging
 
+from django.conf import settings
 from django.db import connection
-from django.http import JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -121,3 +122,41 @@ def api_500(request):
         ),
         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
+
+
+def spa_fallback(request):
+    """Serve the Vite-built SPA shell for any non-API route.
+
+    Django URL resolution runs first, so /api/*, admin and docs routes never
+    reach here when matched. Unmatched /api/* paths return the JSON 404
+    envelope (never HTML) so API clients keep working; admin/docs misses
+    raise Http404 to preserve Django's behaviour. Everything else gets
+    ``dist/index.html`` so client-side routing (/, /home, /driver, ...) works.
+    A missing ``dist/`` (e.g. API-only checkout without ``npm run build``)
+    returns 503 with an actionable message instead of a blank page.
+    """
+    path = request.path
+    if path.startswith("/api/"):
+        return JsonResponse(
+            build_error("NOT_FOUND", "The requested resource was not found.", request=request),
+            status=status.HTTP_404_NOT_FOUND,
+        )
+    admin_prefix = f"/{getattr(settings, 'ADMIN_URL', 'admin').strip('/')}/"
+    if path.startswith((admin_prefix, "/api/schema", "/api/docs", "/api/redoc")):
+        raise Http404()
+    index_file = settings.FRONTEND_DIST_DIR / "index.html"
+    try:
+        html = index_file.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        logger.error("SPA fallback: %s not found. Run `npm run build` first.", index_file)
+        return JsonResponse(
+            build_error(
+                SERVER_ERROR,
+                "The app frontend has not been built yet. Run `npm run build` and restart.",
+                request=request,
+            ),
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    response = HttpResponse(html, content_type="text/html; charset=utf-8")
+    response.headers["Cache-Control"] = "no-store"
+    return response

@@ -1,9 +1,11 @@
 /**
  * Shared HTTP client for the Rydepus Django API.
  *
- * - Base URL is configurable via VITE_API_BASE_URL (defaults to the local dev
- *   backend). Point it at your server host so phones on the LAN can reach it,
- *   e.g. VITE_API_BASE_URL=http://192.168.1.20:8000/api/v1
+ * - Same-origin by default: when VITE_API_BASE_URL is empty the client uses
+ *   the relative path /api/v1, which the Django app serves itself (WhiteNoise
+ *   + SPA fallback) and which `vite.config.ts` proxies to Django in dev.
+ * - Set VITE_API_BASE_URL only when the API lives on a different origin
+ *   (e.g. LAN testing on a phone: VITE_API_BASE_URL=http://192.168.1.20:8000/api/v1).
  * - Stores the JWT access/refresh pair so authService and future HTTP services
  *   never talk to the network directly.
  * - Transparently refreshes an expired access token once per failed request
@@ -16,20 +18,17 @@ const RAW_API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ?? ''
 
 const API_BASE_URL: string =
-  RAW_API_BASE_URL.replace(/\/+$/, '') || 'http://127.0.0.1:8000/api/v1'
+  RAW_API_BASE_URL.replace(/\/+$/, '') || '/api/v1'
 
 /**
- * Vite inlines env values at BUILD time. If the deploy host never provided
- * VITE_API_BASE_URL we would otherwise ship a bundle pointing at 127.0.0.1,
- * which happens to work on the build machine and fails silently on every real
- * device (on a phone, 127.0.0.1 is the phone). Say so at build time instead.
+ * Vite inlines env values at BUILD time. An empty VITE_API_BASE_URL is the
+ * normal same-origin deployment (Django serves /api/v1 itself), so it only
+ * gets a debug note — never a production warning.
  */
-if (!RAW_API_BASE_URL) {
-  const detail =
-    import.meta.env.PROD
-      ? 'No VITE_API_BASE_URL was set for this build, so requests fall back to http://127.0.0.1:8000/api/v1. Sign In will work on this machine only and fail on real devices. Set VITE_API_BASE_URL in the deploy environment and rebuild.'
-      : 'No VITE_API_BASE_URL set; falling back to http://127.0.0.1:8000/api/v1 for local development.'
-  console.warn(`[apiClient] ${detail}`)
+if (!RAW_API_BASE_URL && !import.meta.env.PROD) {
+  console.warn(
+    '[apiClient] No VITE_API_BASE_URL set; using same-origin /api/v1 (vite proxies it to Django in dev).',
+  )
 }
 
 const ACCESS_KEY = 'rydepus.jwt.access.v1'
@@ -175,13 +174,12 @@ async function request<T>(path: string, options: RequestOptions, alreadyRetried 
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     })
   } catch {
-    // A cross-origin block (CORS, HTTPS/HTTP mismatch, or an unreachable host)
+    // An unreachable host (backend down, or a wrong absolute VITE_API_BASE_URL)
     // surfaces here as an opaque TypeError with no status. Say something
-    // actionable instead of the misleading "make sure the backend is running",
-    // which is wrong for every deployed build.
+    // actionable instead of a raw network error.
     if (import.meta.env.PROD) {
       throw new Error(
-        'Could not reach the Rydepus API. This is usually the API address being wrong, or the server not allowing this site (CORS).',
+        'Could not reach the Rydepus API. Please check your connection and try again.',
       )
     }
     throw new Error('Could not reach the Rydepus API. Make sure the backend is running.')

@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 
+from config import views as spa_views
 from config.views import HealthView, ReadinessView
 
 handler404 = "config.views.api_404"
@@ -40,3 +41,10 @@ if getattr(settings, "ENABLE_API_DOCS", False):
         path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
         path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     ]
+
+# SPA fallback LAST: WhiteNoise serves /static/* and dist root files (manifest,
+# service worker, /assets/*, /pwa/*) before URL resolution, and the patterns
+# above own /api/*, admin and docs. Anything left is a client-side route
+# (/, /home, /driver, ...) and gets dist/index.html. Unmatched /api/* paths
+# get the JSON 404 envelope from the view, never HTML.
+urlpatterns += [re_path(r"^.*$", spa_views.spa_fallback, name="spa-fallback")]

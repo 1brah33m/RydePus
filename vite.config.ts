@@ -6,23 +6,14 @@ import path from 'node:path'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // A missing VITE_API_BASE_URL silently ships a bundle pointing at 127.0.0.1,
-  // which works on the build machine and fails on every real device. Fail the
-  // build instead so it cannot reach production unnoticed. Development is
-  // exempt: there the localhost fallback is the intended behaviour.
+  // Same-origin by default: an empty VITE_API_BASE_URL means the bundle calls
+  // the relative path /api/v1, which Django serves itself in production.
+  // Only validate the value when one is actually provided (split origins,
+  // e.g. LAN testing on a phone). `npm run dev` works with no configuration:
+  // /api is proxied to the local Django server below.
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const apiBase = env.VITE_API_BASE_URL?.trim() ?? ''
 
-  // In development the localhost fallback in src/services/apiClient.ts is what
-  // we want, so only enforce these for real builds. `npm run dev` must work with
-  // no configuration at all.
-  if (!apiBase && mode !== 'development') {
-    throw new Error(
-      'VITE_API_BASE_URL is not set.\n' +
-        'Set it before building, e.g. VITE_API_BASE_URL=https://your-api.example.com/api/v1\n' +
-        'It is inlined into the bundle at build time; setting it on the host after the build has no effect.',
-    )
-  }
   if (apiBase.startsWith('http://') && mode !== 'development') {
     throw new Error(
       `VITE_API_BASE_URL is http:// (${apiBase}). ` +
@@ -89,6 +80,13 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       host: true,
+      // Same-origin dev: the bundle calls relative /api/v1, forwarded here.
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
+        },
+      },
     },
   }
 })
