@@ -26,6 +26,7 @@ def _auth_response(user) -> dict:
 # drf-spectacular schema pieces for the auth endpoints
 # ---------------------------------------------------------------------------
 
+
 class AuthResponseSerializer(serializers.Serializer):
     """The shared register/login response: user metadata + JWT token pair."""
 

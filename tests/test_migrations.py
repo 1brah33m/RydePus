@@ -1,8 +1,7 @@
 """Tests for the campus location name data migration."""
 
-from importlib import import_module
-
 import re
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -44,9 +43,7 @@ def _make_trip(group, pickup, destination):
 @pytest.mark.django_db
 def test_renamed_landmarks_are_updated_on_groups_and_trips():
     group = _make_group("Faculty of Environmental Services", "Lecture Theatre")
-    trip = _make_trip(
-        group, "Faculty of Environmental Services", "Lecture Theatre"
-    )
+    trip = _make_trip(group, "Faculty of Environmental Services", "Lecture Theatre")
 
     MIGRATION.remap_locations(django_apps, None)
 
@@ -153,6 +150,8 @@ def test_canonical_list_matches_the_frontend_landmarks():
     names = re.findall(r"name: '([^']+)'", frontend.read_text(encoding="utf-8"))
     # Only the CAMPUS_LOCATIONS entries, which all precede LOCATION_COORDS.
     assert tuple(names[: len(MIGRATION.CANONICAL_NAMES)]) == MIGRATION.CANONICAL_NAMES
+
+
 # ---------------------------------------------------------------------------
 # Legacy payment settle migration
 # ---------------------------------------------------------------------------

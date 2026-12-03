@@ -51,6 +51,9 @@ def test_large_group_list_stays_bounded_in_queries(student_user, student_client,
 @pytest.mark.django_db
 def test_group_list_query_count_is_independent_of_dataset_size(student_user, student_client, django_assert_num_queries):
     """Doubling the dataset must not add queries."""
+    # Exactly 4 constant queries: my memberships, buyout-seat totals, the
+    # group rows, and one members prefetch. The scaling assertion below is the
+    # real invariant; the absolute number just pins the current shape.
     Group.objects.create(
         name="Solo",
         pickup_location="Gate",
@@ -58,7 +61,7 @@ def test_group_list_query_count_is_independent_of_dataset_size(student_user, stu
         capacity=4,
         created_by=student_user,
     )
-    with django_assert_num_queries(3) as small:
+    with django_assert_num_queries(4) as small:
         student_client.get("/api/v1/groups/")
 
     for idx in range(20):
@@ -69,7 +72,7 @@ def test_group_list_query_count_is_independent_of_dataset_size(student_user, stu
             capacity=4,
             created_by=student_user,
         )
-    with django_assert_num_queries(3) as large:
+    with django_assert_num_queries(4) as large:
         response = student_client.get("/api/v1/groups/")
 
     assert len(response.json()) == 21

@@ -79,7 +79,9 @@ class Payment(models.Model):
         ordering = ("-created_at",)
         constraints = [
             models.CheckConstraint(
-                condition=(models.Q(trip__isnull=False, group__isnull=True) | models.Q(trip__isnull=True, group__isnull=False)),
+                condition=(
+                    models.Q(trip__isnull=False, group__isnull=True) | models.Q(trip__isnull=True, group__isnull=False)
+                ),
                 name="payment_has_one_target",
             ),
             models.UniqueConstraint(

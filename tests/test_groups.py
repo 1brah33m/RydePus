@@ -162,9 +162,7 @@ def test_leaver_without_buyout_keeps_others_buyouts(student_client, student_user
     assert join_client.post(f"{GROUPS_URL}{group_id}/join/", format="json").status_code == status.HTTP_200_OK
 
     # Joiner covers the last open seat: 2 members + 2 bought = 4/4 FULL.
-    bought = join_client.post(
-        f"{GROUPS_URL}{group_id}/buyout/", {"seats": 1, "currency": "NGN"}, format="json"
-    )
+    bought = join_client.post(f"{GROUPS_URL}{group_id}/buyout/", {"seats": 1, "currency": "NGN"}, format="json")
     assert bought.status_code == status.HTTP_201_CREATED
     group = Group.objects.get(pk=group_id)
     assert group.seats_filled == 4
@@ -362,9 +360,7 @@ def test_buyout_fills_remaining_seats_and_makes_group_dispatchable(student_user,
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("seats", [0, -1, 3, 99])
-def test_buyout_is_rejected_for_a_seat_count_outside_the_empty_range(
-    student_user, student_client, seats
-):
+def test_buyout_is_rejected_for_a_seat_count_outside_the_empty_range(student_user, student_client, seats):
     """A student may take any of the empty seats, but never more than exist."""
     group = Group.objects.create(
         name="Partial Buyout",

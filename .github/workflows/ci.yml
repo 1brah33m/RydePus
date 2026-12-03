@@ -8,6 +8,10 @@ on:
 env:
   PYTHON_VERSION: "3.13"
   DJANGO_SETTINGS_MODULE: config.settings.test
+  # CI has no .env file (never committed); settings fail fast without these.
+  # Values are dummy-only and never touch production secrets or databases.
+  DJANGO_SECRET_KEY: ci-only-non-secret-key
+  DJANGO_DEBUG: "False"
 
 jobs:
   test:

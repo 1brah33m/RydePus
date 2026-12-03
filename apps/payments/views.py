@@ -1,4 +1,3 @@
-from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.response import Response
@@ -89,9 +88,7 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
         if attrs["method"] == Payment.Method.BANK_TRANSFER:
             profile = getattr(trip.driver, "driver_profile", None)
             if not profile or not profile.has_payout_details:
-                raise serializers.ValidationError(
-                    "This driver has not set up bank details yet. Pay with cash instead."
-                )
+                raise serializers.ValidationError("This driver has not set up bank details yet. Pay with cash instead.")
 
         if Payment.objects.filter(
             trip=trip,

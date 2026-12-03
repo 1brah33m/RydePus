@@ -44,17 +44,14 @@ class Command(BaseCommand):
         ):
             if payment.group_id is None:
                 continue
-            still_member = GroupMember.objects.filter(
-                group_id=payment.group_id, user_id=payment.payer_id
-            ).exists()
+            still_member = GroupMember.objects.filter(group_id=payment.group_id, user_id=payment.payer_id).exists()
             if not still_member:
                 ghost_ids.append(payment.id)
                 affected_group_ids.add(payment.group_id)
 
         if dry_run:
             self.stdout.write(
-                f"Would delete {len(ghost_ids)} ghost buyout payment(s) "
-                f"across {len(affected_group_ids)} group(s)."
+                f"Would delete {len(ghost_ids)} ghost buyout payment(s) across {len(affected_group_ids)} group(s)."
             )
             return
 
@@ -66,8 +63,5 @@ class Command(BaseCommand):
             group.refresh_status()
             refreshed += 1
         self.stdout.write(
-            self.style.SUCCESS(
-                f"Deleted {deleted} ghost buyout payment(s); "
-                f"refreshed {refreshed} group(s)."
-            )
+            self.style.SUCCESS(f"Deleted {deleted} ghost buyout payment(s); refreshed {refreshed} group(s).")
         )

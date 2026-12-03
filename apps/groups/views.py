@@ -1,5 +1,5 @@
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum
+from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.pricing import total_fare
-from apps.groups.models import Group, GroupMember, MAX_GROUP_CAPACITY
+from apps.groups.models import MAX_GROUP_CAPACITY, Group, GroupMember
 from apps.payments.models import Payment
 from apps.trips.models import Trip
 from apps.trips.services import dispatch_group
@@ -223,7 +223,9 @@ class GroupCreateSerializer(serializers.ModelSerializer):
     pickup_lng = CoordinateField()
     destination_lat = CoordinateField()
     destination_lng = CoordinateField()
-    capacity = serializers.IntegerField(default=MAX_GROUP_CAPACITY, min_value=MAX_GROUP_CAPACITY, max_value=MAX_GROUP_CAPACITY)
+    capacity = serializers.IntegerField(
+        default=MAX_GROUP_CAPACITY, min_value=MAX_GROUP_CAPACITY, max_value=MAX_GROUP_CAPACITY
+    )
     #: Seats the creator is covering, including their own (1..4).
     seats = serializers.IntegerField(default=1, min_value=1, max_value=MAX_GROUP_CAPACITY, write_only=True)
     #: Accepted for client compatibility; the server prices the seats itself.
@@ -369,12 +371,20 @@ class GroupJoinView(APIView):
             try:
                 group = Group.objects.select_for_update().get(pk=group_id)
             except Group.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
             if group.members.filter(user=request.user).exists():
-                return Response({"error": {"code": "INVALID", "message": "You already joined this group."}}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": {"code": "INVALID", "message": "You already joined this group."}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if not group.joinable:
-                return Response({"error": {"code": "INVALID", "message": "This group is already at capacity."}}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": {"code": "INVALID", "message": "This group is already at capacity."}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             # The joiner claims exactly the seats they explicitly chose
             # (defaulting to just their own). Extra seats are a seat
@@ -415,9 +425,13 @@ class GroupLeaveView(APIView):
             try:
                 group = Group.objects.select_for_update().get(pk=group_id)
             except Group.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
-            if group.trip_set.filter(status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS, Trip.Status.COMPLETED]).exists():
+            if group.trip_set.filter(
+                status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS, Trip.Status.COMPLETED]
+            ).exists():
                 return Response(
                     {"error": {"code": "INVALID", "message": "You cannot leave a group with a committed trip."}},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -465,7 +479,9 @@ class GroupCancelView(APIView):
             try:
                 group = Group.objects.select_for_update().get(pk=group_id)
             except Group.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
             if group.created_by_id != request.user.id:
                 return Response(
@@ -478,7 +494,9 @@ class GroupCancelView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
-            if group.trip_set.filter(status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS, Trip.Status.COMPLETED]).exists():
+            if group.trip_set.filter(
+                status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS, Trip.Status.COMPLETED]
+            ).exists():
                 return Response(
                     {"error": {"code": "INVALID", "message": "A group with a committed trip cannot be cancelled."}},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -513,7 +531,9 @@ class GroupBuyoutView(APIView):
             try:
                 group = Group.objects.select_for_update().get(pk=group_id)
             except Group.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Group not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
             if not group.members.filter(user=request.user).exists():
                 return Response(
@@ -521,7 +541,9 @@ class GroupBuyoutView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            if group.trip_set.filter(status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS, Trip.Status.COMPLETED]).exists():
+            if group.trip_set.filter(
+                status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS, Trip.Status.COMPLETED]
+            ).exists():
                 return Response(
                     {"error": {"code": "INVALID", "message": "A group with a committed trip cannot be bought out."}},
                     status=status.HTTP_400_BAD_REQUEST,

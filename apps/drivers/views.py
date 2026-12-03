@@ -6,7 +6,6 @@ from rest_framework.views import APIView
 from apps.drivers.models import DriverProfile
 from apps.trips.models import Rating
 from apps.users.permissions import IsDriver
-from apps.users.serializers import UserSerializer
 
 
 class DriverProfileSerializer(serializers.ModelSerializer):
@@ -57,9 +56,7 @@ class DriverProfileSerializer(serializers.ModelSerializer):
         """
         cached = getattr(obj, "_rating_stats_cache", None)
         if cached is None:
-            aggregate = Rating.objects.filter(trip__driver=obj.user).aggregate(
-                average=Avg("stars"), count=Count("id")
-            )
+            aggregate = Rating.objects.filter(trip__driver=obj.user).aggregate(average=Avg("stars"), count=Count("id"))
             average = aggregate["average"]
             cached = {
                 "average": round(average, 1) if average is not None else None,
@@ -103,9 +100,7 @@ class DriverPayoutSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         missing = [f for f in ("bank_name", "account_number", "account_name") if not attrs.get(f)]
         if missing:
-            raise serializers.ValidationError(
-                "Provide the bank name, account number and account name together."
-            )
+            raise serializers.ValidationError("Provide the bank name, account number and account name together.")
         return attrs
 
 

@@ -36,9 +36,7 @@ def _assigned_trip(status=Trip.Status.ACCEPTED, fare=250, driver=None, creator=N
 
 
 @pytest.mark.django_db
-def test_student_payment_settles_immediately_without_driver_confirmation(
-    student_user, student_client, driver_user
-):
+def test_student_payment_settles_immediately_without_driver_confirmation(student_user, student_client, driver_user):
     """Clicking "Paid" is the settlement: no driver verification step."""
     trip = _assigned_trip(driver=driver_user, creator=student_user)
 
@@ -461,9 +459,7 @@ def test_group_buyout_prices_each_payment_separately(student_user, student_clien
 
 
 @pytest.mark.django_db
-def test_buyout_commitment_still_settles_the_full_total_with_the_driver(
-    student_user, student_client, driver_user
-):
+def test_buyout_commitment_still_settles_the_full_total_with_the_driver(student_user, student_client, driver_user):
     """A buyout reserves seats; the student still pays the driver the committed total."""
     group = Group.objects.create(
         name="Committed Ride",

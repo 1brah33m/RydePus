@@ -148,9 +148,7 @@ class RegisterSerializer(serializers.Serializer):
                 raise serializers.ValidationError({"google_id_token": str(exc)}) from exc
 
             if identity["email"] != attrs["email"]:
-                raise serializers.ValidationError(
-                    {"email": "That Google account uses a different email address."}
-                )
+                raise serializers.ValidationError({"email": "That Google account uses a different email address."})
             if User.objects.filter(google_sub=identity["google_sub"]).exclude(email=attrs["email"]).exists():
                 raise serializers.ValidationError(
                     {"google_id_token": "That Google account is already linked to another user."}

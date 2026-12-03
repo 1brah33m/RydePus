@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
@@ -75,18 +76,29 @@ def extract_google_names(profile: dict[str, Any]) -> GoogleName:
 
 
 def _fetch_jwks() -> dict[str, Any]:
-    """Return Google's signing keys, cached for an hour."""
+    """Return Google's signing keys, cached for an hour.
+
+    The endpoint is a module-level constant, and its scheme/host are
+    re-validated on every fetch so a misconfiguration can never turn this
+    into a file:// or internal-network request (SSRF guard for B310).
+    """
     now = time.monotonic()
     cached = _jwks_cache.get("keys")
     if cached is not None and now - float(_jwks_cache["fetched_at"]) < _JWKS_TTL_SECONDS:
         return cached
+
+    endpoint = urllib.parse.urlsplit(_JWKS_URL)
+    if endpoint.scheme != "https" or endpoint.hostname != "www.googleapis.com":
+        raise GoogleIdentityError("Google key endpoint misconfigured.")
 
     try:
         request = urllib.request.Request(
             _JWKS_URL,
             headers={"Accept": "application/json"},
         )
-        with urllib.request.urlopen(request, timeout=_JWKS_TIMEOUT_SECONDS) as response:  # noqa: S310
+        # nosec B310 - URL is a module-level https constant allow-listed above;
+        # bandit cannot infer that, so the scheme/host check stands in for it.
+        with urllib.request.urlopen(request, timeout=_JWKS_TIMEOUT_SECONDS) as response:  # nosec B310
             keys = json.loads(response.read().decode("utf-8")).get("keys")
     except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
         raise GoogleIdentityError("Could not reach Google to verify your account.") from exc

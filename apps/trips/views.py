@@ -207,9 +207,7 @@ class TripListCreateView(APIView):
     permission_classes = [IsStudent]
 
     def get(self, request):
-        trips = Trip.objects.filter(
-            Q(created_by=request.user) | Q(group__members__user=request.user)
-        ).distinct()
+        trips = Trip.objects.filter(Q(created_by=request.user) | Q(group__members__user=request.user)).distinct()
         return Response(TripSerializer(trips, many=True, context={"request": request}).data)
 
     def post(self, request):
@@ -330,10 +328,15 @@ class TripAcceptView(APIView):
             try:
                 trip = Trip.objects.select_for_update().get(pk=trip_id)
             except Trip.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
             if trip.status != Trip.Status.PENDING or trip.driver_id is not None:
-                return Response({"error": {"code": "INVALID", "message": "Only pending trips can be accepted."}}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": {"code": "INVALID", "message": "Only pending trips can be accepted."}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             trip.driver = request.user
             trip.status = Trip.Status.ACCEPTED
@@ -372,7 +375,9 @@ class StudentTripCancelView(APIView):
             try:
                 trip = Trip.objects.select_for_update().get(pk=trip_id, created_by=request.user)
             except Trip.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
             if trip.status != Trip.Status.PENDING:
                 return Response(
@@ -390,7 +395,9 @@ class StudentTripCancelView(APIView):
             try:
                 trip = Trip.objects.select_for_update().get(pk=trip_id)
             except Trip.DoesNotExist:
-                return Response({"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND
+                )
 
             if trip.driver_id != request.user.id:
                 return Response(
@@ -400,7 +407,12 @@ class StudentTripCancelView(APIView):
 
             if trip.status not in (Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS):
                 return Response(
-                    {"error": {"code": "INVALID", "message": "Only accepted or in-progress trips can be cancelled by a driver."}},
+                    {
+                        "error": {
+                            "code": "INVALID",
+                            "message": "Only accepted or in-progress trips can be cancelled by a driver.",
+                        }
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -430,7 +442,9 @@ class TripStatusUpdateView(APIView):
         try:
             trip = Trip.objects.get(pk=trip_id)
         except Trip.DoesNotExist:
-            return Response({"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND
+            )
 
         status_map = {
             "start": Trip.Status.IN_PROGRESS,
@@ -440,13 +454,21 @@ class TripStatusUpdateView(APIView):
 
         new_status = status_map.get(action)
         if new_status is None:
-            return Response({"error": {"code": "INVALID", "message": "Unsupported action."}}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": {"code": "INVALID", "message": "Unsupported action."}}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         if trip.driver_id != request.user.id:
-            return Response({"error": {"code": "INVALID", "message": "This trip is not assigned to you."}}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": {"code": "INVALID", "message": "This trip is not assigned to you."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if not trip.can_transition_to(new_status):
-            return Response({"error": {"code": "INVALID", "message": "This status change is not allowed."}}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": {"code": "INVALID", "message": "This status change is not allowed."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         now = timezone.now()
         update_fields = ["status", "updated_at"]
@@ -495,7 +517,9 @@ class RateTripView(APIView):
     def post(self, request, trip_id):
         trip = Trip.objects.filter(pk=trip_id).first()
         if trip is None:
-            return Response({"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Trip not found."}}, status=status.HTTP_404_NOT_FOUND
+            )
 
         if not trip.group.members.filter(user=request.user).exists():
             return Response(

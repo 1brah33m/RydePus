@@ -3,7 +3,6 @@ from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
 
-
 #: Every keke seats exactly four passengers; a group is a 4-slot ride request.
 MAX_GROUP_CAPACITY = 4
 

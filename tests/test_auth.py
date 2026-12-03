@@ -97,6 +97,7 @@ def test_register_rejects_duplicate_email(api_client, student_user):
 # Password rules
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_register_requires_a_password(api_client):
     """A missing password is rejected outright rather than defaulted."""
@@ -210,6 +211,7 @@ def test_register_does_not_trim_or_echo_the_password(api_client):
 # ---------------------------------------------------------------------------
 # Name rules
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.django_db
 def test_register_requires_a_first_name(api_client):
@@ -390,9 +392,7 @@ def _rsa_keypair_and_jwks() -> tuple:
     from cryptography.hazmat.primitives.asymmetric import rsa
 
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    jwk = json.loads(
-        jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key())
-    )
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key()))
     jwk["kid"] = "test-key-id"
     jwk["alg"] = "RS256"
     jwk["use"] = "sig"
@@ -461,9 +461,7 @@ def test_verify_google_id_token_rejects_a_tampered_payload(google_keys, jwks_cac
     header, payload, signature = token.split(".")
     claims = json.loads(jwt.utils.base64url_decode(payload + "=" * (-len(payload) % 4)))
     claims["given_name"] = "Mallory"
-    forged_payload = jwt.utils.base64url_encode(
-        json.dumps(claims).encode("utf-8")
-    ).decode("utf-8")
+    forged_payload = jwt.utils.base64url_encode(json.dumps(claims).encode("utf-8")).decode("utf-8")
 
     with override_settings(GOOGLE_OAUTH_CLIENT_ID=GOOGLE_CLIENT_ID):
         with pytest.raises(GoogleIdentityError):
@@ -575,6 +573,7 @@ def test_register_with_a_genuine_google_token(api_client, google_keys, jwks_cach
 # Google identity endpoint
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.django_db
 def test_google_identity_returns_only_the_name_and_email(api_client, monkeypatch):
     """The endpoint hands back the three fields the form needs, nothing more."""
@@ -613,6 +612,7 @@ def test_google_identity_is_disabled_when_unconfigured(api_client):
 # ---------------------------------------------------------------------------
 # Google profile extraction (unit level)
 # ---------------------------------------------------------------------------
+
 
 def test_extract_google_names_reads_only_first_and_last_name():
     from apps.users.google import extract_google_names

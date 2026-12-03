@@ -33,10 +33,7 @@ def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """Great-circle distance between two points, in kilometres."""
     d_lat = _to_radians(lat2 - lat1)
     d_lng = _to_radians(lng2 - lng1)
-    h = (
-        math.sin(d_lat / 2) ** 2
-        + math.cos(_to_radians(lat1)) * math.cos(_to_radians(lat2)) * math.sin(d_lng / 2) ** 2
-    )
+    h = math.sin(d_lat / 2) ** 2 + math.cos(_to_radians(lat1)) * math.cos(_to_radians(lat2)) * math.sin(d_lng / 2) ** 2
     return 2 * EARTH_RADIUS_KM * math.atan2(math.sqrt(h), math.sqrt(1 - h))
 
 

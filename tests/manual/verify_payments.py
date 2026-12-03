@@ -95,9 +95,6 @@ def make_group(token, tag, seats_note=""):
     return body
 
 
-
-
-
 def main():
     suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
     s_token, s_id, _ = signup("student", f"student-{suffix}@example.com")
@@ -136,7 +133,11 @@ def main():
     )
     check("creating a group with 2 seats succeeds", status == 201, status)
     check("creator's extra seat is bought", two_seat.get("bought_seats") == 1, two_seat.get("bought_seats"))
-    check("2 seats are filled, leaving 2 empty", two_seat.get("seats_filled") == 2 and two_seat.get("remaining_seats") == 2, two_seat.get("seats_filled"))
+    check(
+        "2 seats are filled, leaving 2 empty",
+        two_seat.get("seats_filled") == 2 and two_seat.get("remaining_seats") == 2,
+        two_seat.get("seats_filled"),
+    )
     check("own seat is marked paid", two_seat.get("own_seat_paid") is True, two_seat.get("own_seat_paid"))
 
     print("\nBuyout is priced by the server, not the client")
@@ -224,7 +225,12 @@ def main():
     status, pay_trip = call(
         "POST",
         "/trips/",
-        {"group": pay_group["id"], "pickup_location": "Main Gate", "destination": "Lecture Theatre", "fare": pay_per_seat},
+        {
+            "group": pay_group["id"],
+            "pickup_location": "Main Gate",
+            "destination": "Lecture Theatre",
+            "fare": pay_per_seat,
+        },
         token=s_token,
     )
     check("trip created for the filled group", status == 201, f"{status} {pay_trip}")

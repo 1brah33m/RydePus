@@ -1,5 +1,4 @@
 import pytest
-from rest_framework.test import APIClient
 
 from apps.users.models import User
 
@@ -75,8 +74,9 @@ def test_driver_can_set_vehicle_details(driver_client, driver_user):
 
 @pytest.mark.django_db
 def test_permission_classes_work_directly(driver_user):
-    from apps.users.permissions import IsDriver, IsStudent
     from rest_framework.test import APIRequestFactory
+
+    from apps.users.permissions import IsDriver, IsStudent
 
     factory = APIRequestFactory()
 

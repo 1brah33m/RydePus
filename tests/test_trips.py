@@ -167,9 +167,7 @@ def test_second_trip_is_rejected_for_an_already_dispatched_group(student_user, s
 
 
 @pytest.mark.django_db
-def test_trip_is_rejected_for_a_group_that_already_completed_a_ride(
-    student_user, student_client
-):
+def test_trip_is_rejected_for_a_group_that_already_completed_a_ride(student_user, student_client):
     """A full group stays dispatchable after its ride, so the completed trip
     has to be what blocks a second one."""
     group = Group.objects.create(
@@ -627,7 +625,8 @@ def test_trip_serializer_includes_passenger_and_driver_details(student_user, dri
         capacity=2,
         created_by=student_user,
     )
-    trip = group.trip_set.create(
+    # Created for its side effects (the serializer reads it back via the API).
+    group.trip_set.create(
         created_by=student_user,
         driver=driver_user,
         pickup_location="Gate",
