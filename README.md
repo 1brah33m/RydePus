@@ -82,45 +82,53 @@ No Kubernetes / no microservices — by design.
 ## 4. Folder structure
 
 ```
-campus-keke-backend/
+kekego/                          # monorepo root: Django + React (same-origin)
 │
 ├── config/                      # Django project (settings, wsgi, celery...)
 │   ├── settings/
 │   │   ├── __init__.py
-│   │   ├── base.py              # shared settings (reads .env)
+│   │   ├── base.py              # shared settings (reads .env, WhiteNoise, SPA)
 │   │   ├── development.py       # dev: DEBUG on, SQLite fallback, open CORS
 │   │   ├── production.py        # prod: DEBUG off, HTTPS locked down
 │   │   └── test.py              # pytest: in-memory SQLite, eager Celery
 │   │
 │   ├── __init__.py              # registers celery app
 │   ├── celery.py                # Celery app + task discovery
-│   ├── urls.py                  # /api/v1/... + /api/docs/, /api/schema/
+│   ├── urls.py                  # /api/v1/... + SPA fallback (index.html)
 │   ├── asgi.py / wsgi.py
 │   ├── exceptions.py            # consistent {error:{code,message}} format
 │   ├── logging_conf.py          # console + JSON structured logging
 │   ├── spectacular.py           # JWT security scheme for the docs
-│   └── views.py                 # /api/v1/health/
+│   └── views.py                 # /api/v1/health/ + SPA fallback view
 │
 ├── apps/
 │   ├── users/          # custom User, auth endpoints, role permissions
-│   ├── drivers/        # (placeholder) driver profiles / approvals later
-│   ├── groups/         # (placeholder) group rides - core future feature
-│   ├── trips/          # (placeholder) trip lifecycle
-│   ├── payments/       # (placeholder) wallets / payments later
-│   └── notifications/  # (placeholder) + sample Celery task
+│   ├── drivers/        # driver profiles / approvals
+│   ├── groups/         # group rides
+│   ├── trips/          # trip lifecycle
+│   ├── payments/       # payments / buyouts / refunds
+│   └── notifications/  # notifications + retrying Celery tasks
+│
+├── src/                         # React frontend (Vite + Tailwind v4)
+│   ├── services/apiClient.ts    # same-origin /api/v1 (vite proxies in dev)
+│   └── ...
+├── public/                      # static assets (pwa/icon-192.png)
+├── dist/                        # `npm run build` output (git-ignored, served by Django)
+├── docs/
+│   ├── COOLIFY_DEPLOY.md               # production deployment instructions
+│   └── DB_MIGRATION_NEON_TO_COOLIFY.md # database move procedure (not executed)
 │
 ├── tests/                      # pytest suite
 ├── manage.py
-├── requirements.txt            # runtime dependencies
+├── package.json / vite.config.ts / index.html   # frontend toolchain
+├── requirements.txt            # runtime dependencies (+ whitenoise)
 ├── requirements-dev.txt        # + pytest tooling
 ├── .env.example                # environment template (copy to .env)
 ├── .env                        # secret, git-ignored
-├── .gitignore
-├── Dockerfile
-├── docker-compose.yml
+├── Dockerfile                  # unified Node 22 build + Python 3.13 runtime
+├── docker-compose.yml          # local datastores only (db + redis)
 ├── entrypoint.sh               # waits for DB, runs migrations, starts app
-├── pytest.ini
-└── README.md
+└── pytest.ini
 ```
 
 ## 5. Configure `.env`
@@ -151,9 +159,9 @@ Required variables:
 
 ## 6. Run locally (without Docker)
 
-```bash
-cd campus-keke-backend
+Monorepo: everything runs from the repo root.
 
+```bash
 # Windows
 py -m venv .venv
 .venv\Scripts\activate
@@ -163,37 +171,31 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements-dev.txt
+npm ci
 
-# If you want PostgreSQL locally, set DATABASE_HOST etc. in .env first.
+# If you want PostgreSQL locally, start it and set DATABASE_HOST etc. in .env.
 # Otherwise the SQLite fallback kicks in automatically.
 
 python manage.py migrate
-python manage.py runserver
+python manage.py runserver          # API on http://127.0.0.1:8000
+npm run dev                         # frontend on http://localhost:5173 (/api proxied)
 ```
 
 Open <http://127.0.0.1:8000/api/v1/health/> — you should see `{"status": "ok"}`.
+The same Django process also serves the built SPA at `/` (after `npm run build`).
 
-## 7. Run with Docker (PostgreSQL + Redis + worker)
+## 7. Local infrastructure with Docker (PostgreSQL + Redis)
 
-Requires Docker Desktop (or Docker + Compose). No local Python needed.
+`docker compose` provides **only** the datastores. The app itself
+(Django, Vite, Celery) runs on the host per §6. Production (Coolify) runs
+the unified `Dockerfile` instead — see `docs/COOLIFY_DEPLOY.md`.
 
 ```bash
-cd campus-keke-backend
 cp .env.example .env        # fill in real values
-docker compose up --build
+docker compose up -d        # db on localhost:5432, redis on localhost:6379
 ```
 
-Services:
-
-- `web` — Django + gunicorn on `http://localhost:8000`
-- `db` — PostgreSQL 16 on `localhost:5432`
-- `redis` — Redis 7 on `localhost:6379`
-- `worker` — Celery worker
-- `beat` — Celery beat (scheduled cron-style tasks)
-
-The entrypoint waits for PostgreSQL, applies migrations, then starts the app.
-Everything talks over the internal Compose network. Stop everything with
-`docker compose down` (add `-v` to also drop the database volume).
+Stop with `docker compose down` (add `-v` to also drop the database volume).
 
 ## 8. Run migrations
 
