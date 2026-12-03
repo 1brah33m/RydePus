@@ -1,0 +1,54 @@
+# Docker build context: keep the image lean and secret-free.
+# (Dockerfile COPYs are explicit; this also speeds up context upload.)
+
+.git/
+.github/
+.vscode/
+.idea/
+
+# Local environments / secrets — NEVER into the image
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.cache/
+
+# Local databases and backups (customer data) — NEVER into the image
+db.sqlite3*
+*.sqlite3
+backups/
+media/
+staticfiles/
+
+# Node
+node_modules/
+dist/
+dev-dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Legacy pre-merge project folders (kept locally only for reference)
+kekego-frontend/
+kekego-backend/
+
+# Dev / CI artefacts
+tests/
+.coverage
+htmlcov/
+*.cover
+.hypothesis/
+celerybeat-schedule
+celerybeat.pid
+Dockerfile
+docker-compose.yml
+.dockerignore

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Docker container entrypoint: wait for PostgreSQL, run migrations, then
-# hand off to the container CMD.
+# Unified container entrypoint: wait for PostgreSQL, run migrations, then
+# hand off to the container CMD (web / celery worker / celery beat).
+# Static assets are collected at image build time; nothing secret is baked in.
 set -e
 
 echo "Waiting for PostgreSQL to become available..."
@@ -10,7 +11,8 @@ import psycopg
 database_url = os.environ.get('DATABASE_URL', '').strip()
 try:
     if database_url:
-        # Deployments that configure DATABASE_URL alone must wait on that URL.
+        # Coolify internal DATABASE_URL (private network, no public exposure).
+        # Append ?sslmode=require to DATABASE_URL only if the server enforces TLS.
         psycopg.connect(database_url).close()
     else:
         psycopg.connect(
