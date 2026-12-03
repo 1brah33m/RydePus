@@ -9,9 +9,11 @@ import { apiClient } from './apiClient'
  *   POST /api/v1/payments/                 -> processPayment()       (cash or transfer)
  *   GET  /api/v1/payments/collectable/     -> getCollectablePayments (driver)
  *
- * There is no payment gateway: a student pays the driver by cash or direct
- * transfer, and that declaration settles the payment immediately. There is no
- * driver confirmation step, so no confirm/reject endpoints are called.
+ * A student pays the driver by hand (cash or direct bank transfer) and that
+ * declaration settles the record: PAYMENT_PROVIDER=manual in production means
+ * intents are recorded without talking to a provider. The driver's saved
+ * payout details (see driverService.updatePayoutDetails + the trip's
+ * `driver_bank`) tell the student where to transfer.
  */
 
 export interface ApiPayment {
@@ -77,9 +79,9 @@ export class PaymentService {
   }
 
   /**
-   * Record a fare payment made by hand. It settles on creation: there is no
-   * provider to reconcile against and no driver to confirm with, so the
-   * student's declaration is the record.
+   * Record a fare payment made by hand. With the manual provider it settles on
+   * creation: there is no provider to reconcile against, so the student's
+   * declaration is the record.
    */
   async processPayment(input: ProcessPaymentInput): Promise<Payment> {
     const api = await apiClient.post<ApiPayment>(
