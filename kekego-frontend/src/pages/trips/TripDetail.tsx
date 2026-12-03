@@ -16,6 +16,7 @@ import { ManualPaymentCard } from '../../components/payment/ManualPaymentCard'
 import { Input } from '../../components/ui/Input'
 import { isTripCancellationLocked } from '../../utils/rideStatus'
 import { formatCurrency } from '../../utils/format'
+import { PageContainer } from '../../components/layout/PageContainer'
 import type { PaymentMethod, Trip } from '../../types'
 
 export function TripDetail() {
@@ -46,9 +47,9 @@ export function TripDetail() {
 
   if (!trip) {
     return (
-      <>
+      <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
         <AppHeader title="Trip" />
-        <div className="pt-3">
+        <div>
           <EmptyState
             icon={CheckmarkCircle02Icon}
             title="Trip not found"
@@ -56,7 +57,7 @@ export function TripDetail() {
             action={<Button to="/trips">View Trips</Button>}
           />
         </div>
-      </>
+      </PageContainer>
     )
   }
 
@@ -103,9 +104,9 @@ export function TripDetail() {
   /* ------------------------------ CANCELLED ------------------------------ */
   if (trip.status === 'CANCELLED') {
     return (
-      <>
+      <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
         <AppHeader title={`Trip ${trip.code}`} />
-        <div className="pt-3">
+        <div>
           <Card className="p-6 text-center">
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-500/15">
               <Cancel01Icon aria-hidden className="size-7 text-rose-600 dark:text-rose-300" />
@@ -116,7 +117,7 @@ export function TripDetail() {
             <Button className="mt-5" to="/trips">Back to Trips</Button>
           </Card>
         </div>
-      </>
+      </PageContainer>
     )
   }
 
@@ -124,9 +125,9 @@ export function TripDetail() {
   if (trip.status === 'COMPLETED') {
     const rated = Boolean(trip.rating)
     return (
-      <>
+      <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
         <AppHeader title="Trip completed" />
-        <div className="flex flex-col gap-5 pb-10 pt-3">
+        <div className="flex flex-col gap-5">
           <Card className="p-5 text-center">
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted">
               <CheckmarkCircle02Icon aria-hidden className="size-8 text-foreground" />
@@ -195,13 +196,13 @@ export function TripDetail() {
             />
           )}
         </div>
-      </>
+      </PageContainer>
     )
   }
 
   /* ------------------------------ ACTIVE TRIPS ------------------------------ */
   return (
-    <>
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       <AppHeader
         title={`Trip ${trip.code}`}
         right={
@@ -216,7 +217,7 @@ export function TripDetail() {
           </div>
         }
       />
-      <div className="flex flex-col gap-5 pb-10 pt-3">
+      <div className="flex flex-col gap-5">
         <Card className="overflow-hidden p-0">
           <div className="flex items-center justify-between gap-2 px-5 pt-4">
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-ink-400 dark:text-slate-500">
@@ -321,7 +322,7 @@ export function TripDetail() {
           </div>
         )}
       </div>
-    </>
+    </PageContainer>
   )
 }
 

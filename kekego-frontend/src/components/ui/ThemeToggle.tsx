@@ -7,8 +7,8 @@ interface ThemeToggleProps {
 }
 
 /**
- * Accessible sliding switch for light/dark theme. Displays a sun/moon icon
- * and slides a knob left (light) or right (dark).
+ * Forest light/dark switch for Settings rows. Accent stays forest;
+ * this only flips <html class="dark"> (persisted, OS-following by default).
  */
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme()
@@ -19,25 +19,25 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       type="button"
       role="switch"
       aria-checked={isDark}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={isDark ? 'Dark mode on. Activate to switch to light mode.' : 'Dark mode off. Activate to switch to dark mode.'}
+      title={isDark ? 'Theme: dark — switch to light' : 'Theme: light — switch to dark'}
       onClick={toggleTheme}
       className={cn(
-        'relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors',
-        isDark ? 'bg-primary' : 'bg-muted border border-border',
+        'relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-hair bg-panel transition-colors',
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          'flex size-6 items-center justify-center rounded-full bg-card shadow-sm transition-transform',
+          'flex size-6 items-center justify-center rounded-full bg-card shadow transition-transform',
           isDark ? 'translate-x-7' : 'translate-x-1',
         )}
       >
         {isDark ? (
-          <Moon01Icon className="size-3.5 text-foreground" />
+          <Sun01Icon className="size-4 text-g-700" />
         ) : (
-          <Sun01Icon className="size-3.5 text-amber-500" />
+          <Moon01Icon className="size-4 text-g-700" />
         )}
       </span>
     </button>

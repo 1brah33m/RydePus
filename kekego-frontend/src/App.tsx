@@ -32,8 +32,8 @@ function Landing() {
   const { status } = useAuth()
   if (status === 'loading' || status === 'idle') {
     return (
-      <div className="flex min-h-full items-center justify-center bg-charcoal">
-        <Spinner size="lg" label="Loading Rydepus" className="text-white" />
+      <div className="deep flex min-h-full items-center justify-center">
+        <Spinner size="lg" label="Loading Rydepus" className="text-on-dark" />
       </div>
     )
   }
@@ -48,8 +48,8 @@ function Protected({ children }: { children: ReactNode }) {
   const { status, role, sessionReady } = useAuth()
   if (!sessionReady) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-ink-50 dark:bg-charcoal">
-        <Spinner size="lg" label="Loading Rydepus" className="text-ink-900 dark:text-slate-100" />
+      <div className="flex min-h-full items-center justify-center bg-page">
+        <Spinner size="lg" label="Loading Rydepus" className="text-ink" />
       </div>
     )
   }
@@ -67,8 +67,8 @@ function DriverProtected({ children }: { children: ReactNode }) {
   const { status, role, sessionReady } = useAuth()
   if (!sessionReady) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-charcoal">
-        <Spinner size="lg" label="Loading Rydepus" className="text-white" />
+      <div className="deep flex min-h-full items-center justify-center">
+        <Spinner size="lg" label="Loading Rydepus" className="text-on-dark" />
       </div>
     )
   }
@@ -92,8 +92,8 @@ function GuestOnly({ children }: { children: ReactNode }) {
   const { status, role, sessionReady } = useAuth()
   if (!sessionReady) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-ink-50 dark:bg-charcoal">
-        <Spinner size="lg" label="Loading Rydepus" className="text-ink-900 dark:text-slate-100" />
+      <div className="flex min-h-full items-center justify-center bg-page">
+        <Spinner size="lg" label="Loading Rydepus" className="text-ink" />
       </div>
     )
   }

@@ -10,34 +10,30 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const toneClasses: Record<Tone, string> = {
-  amber: 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  teal: 'border-teal-500/30 bg-teal-500/15 text-teal-700 dark:text-teal-300',
-  blue: 'border-sky-500/30 bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  violet: 'border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300',
-  green: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  rose: 'border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  ink: 'border-border bg-muted text-muted-foreground',
+  // Status pills only: done = green on green-bg, in-progress = amber on amber-bg,
+  // pending/late = rose on rose-bg. Teal/blue/violet collapse onto the green ramp.
+  amber: 'pill pill--progress',
+  teal: 'pill pill--done',
+  blue: 'pill pill--done',
+  violet: 'pill pill--done',
+  green: 'pill pill--done',
+  rose: 'pill pill--pending',
+  ink: 'pill bg-panel text-muted-foreground',
 }
 
 const dots: Record<Tone, string> = {
-  amber: 'bg-amber-500',
-  teal: 'bg-teal-500',
-  blue: 'bg-sky-500',
-  violet: 'bg-violet-500',
-  green: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  ink: 'bg-muted-foreground',
+  amber: 'bg-amber',
+  teal: 'bg-g-700',
+  blue: 'bg-g-700',
+  violet: 'bg-g-700',
+  green: 'bg-g-700',
+  rose: 'bg-rose',
+  ink: 'bg-faint',
 }
 
 export function Badge({ tone = 'ink', dot = false, className, children }: BadgeProps) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-        toneClasses[tone],
-        className,
-      )}
-    >
+    <span className={cn(toneClasses[tone], className)}>
       {dot && <span className={cn('size-1.5 rounded-full', dots[tone])} aria-hidden />}
       {children}
     </span>

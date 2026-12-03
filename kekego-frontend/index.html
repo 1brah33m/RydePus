@@ -4,12 +4,22 @@
     <meta charset="UTF-8" />
     <script>
       try {
-        if (localStorage.getItem('rydepus.theme.v1') === 'dark') {
-          document.documentElement.classList.add('dark')
+        var accent = localStorage.getItem('rydepus.accent.v1');
+        if (accent && accent !== 'forest') {
+          localStorage.removeItem('rydepus.accent.v1');
         }
+        document.documentElement.removeAttribute('data-accent');
+        var storedTheme = localStorage.getItem('rydepus.theme.v1');
+        var theme = storedTheme === 'dark' || storedTheme === 'light'
+          ? storedTheme
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#121815' : '#e9ebe9');
       } catch (e) {}
     </script>
-    <meta id="app-theme-color" name="theme-color" content="#DBEAFE" />
+    <meta id="app-theme-color" name="theme-color" content="#e9ebe9" />
     <link rel="icon" href="/pwa/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/pwa/icon-192.png" />

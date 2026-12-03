@@ -7,19 +7,19 @@ export function Onboarding() {
   const navigate = useNavigate()
 
   return (
-    <div className="relative flex min-h-full flex-col overflow-hidden bg-charcoal text-white">
+    <div className="deep relative flex min-h-full flex-col overflow-hidden">
       {/* soft top glow */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(75% 42% at 50% -8%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%)',
+            'radial-gradient(75% 42% at 50% -8%, var(--swirl) 0%, transparent 60%)',
         }}
       />
 
       <header className="relative z-10 flex justify-between px-6 pt-6">
-        <Logo tone="dark" />
+        <Logo className="[&_span]:!text-on-dark [&_.text-g-700]:!text-on-dark-faint" />
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col justify-between px-6 pb-8">
@@ -32,12 +32,12 @@ export function Onboarding() {
 
         {/* Copy + CTAs */}
         <div className="mt-8 flex flex-col items-center text-center">
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight">
+          <h1 className="text-3xl font-semibold leading-tight tracking-tight text-on-dark">
             Your Campus Ride,
             <br />
             Elevated.
           </h1>
-          <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-ink-300">
+          <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-on-dark-muted">
             Fast, reliable, and safe Keke sharing exclusively for students.
           </p>
 
@@ -45,7 +45,7 @@ export function Onboarding() {
             <button
               type="button"
               onClick={() => navigate('/register')}
-              className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-base font-bold text-ink-900 shadow-lg shadow-black/30 transition-transform active:scale-[0.98]"
+              className="btn--primary w-full"
             >
               Create Account
               <ArrowRight01Icon aria-hidden className="size-5" />
@@ -53,7 +53,7 @@ export function Onboarding() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="flex h-14 w-full items-center justify-center rounded-full border border-white/25 text-base font-bold text-white transition-colors hover:bg-white/10 active:bg-white/15"
+              className="flex h-14 w-full items-center justify-center rounded-full border border-on-dark/25 text-base font-semibold text-on-dark transition-colors hover:bg-on-dark/10 active:bg-on-dark/15"
             >
               Log In
             </button>

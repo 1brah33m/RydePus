@@ -5,7 +5,7 @@ interface LogoProps {
   iconOnly?: boolean
   /** Stack the "Ryde"/"pus" wordmark onto two lines instead of one. */
   stacked?: boolean
-  /** Dark background-aware variant (used on charcoal screens). */
+  /** @deprecated Fernly is light-only; tone is ignored. */
   tone?: 'dark' | 'light'
 }
 
@@ -15,26 +15,25 @@ interface LogoProps {
  */
 export function RMark({
   className,
-  tone = 'light',
 }: {
   className?: string
+  /** @deprecated ignored. */
   tone?: 'dark' | 'light'
 }) {
-  void tone
   return (
     <span
       aria-hidden
       className={cn(
-        'relative inline-flex select-none font-extrabold leading-none tracking-tighter',
-        'text-foreground',
+        'relative inline-flex select-none font-semibold leading-none tracking-tighter',
+        'text-ink',
         className,
       )}
     >
       <span>R</span>
       <span
         className={cn(
-          'absolute -top-[0.02em] right-[0.06em] text-[0.42em] font-extrabold leading-none',
-          'text-primary',
+          'absolute -top-[0.02em] right-[0.06em] text-[0.42em] font-semibold leading-none',
+          'text-g-700',
         )}
       >
         p
@@ -44,33 +43,22 @@ export function RMark({
 }
 
 /** Rydepus stacked wordmark + icon. Branding is centralized here so it is easy to change. */
-export function Logo({ className, iconOnly = false, stacked = false, tone = 'light' }: LogoProps) {
-  void tone
+export function Logo({ className, iconOnly = false, stacked = false }: LogoProps) {
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-g-100">
         <RMark className="text-lg" />
       </span>
       {!iconOnly &&
         (stacked ? (
-          <span
-            className={cn(
-              'flex flex-col text-xl font-bold leading-[1.05] tracking-tight',
-              'text-foreground',
-            )}
-          >
+          <span className={cn('flex flex-col text-xl font-semibold leading-[1.05] tracking-tight', 'text-ink')}>
             <span>Ryde</span>
-            <span className="text-primary">pus</span>
+            <span className="text-g-700">pus</span>
           </span>
         ) : (
-          <span
-            className={cn(
-              'text-xl font-bold tracking-tight',
-              'text-foreground',
-            )}
-          >
+          <span className={cn('text-xl font-semibold tracking-tight', 'text-ink')}>
             Ryde
-            <span className="text-primary">pus</span>
+            <span className="text-g-700">pus</span>
           </span>
         ))}
     </div>

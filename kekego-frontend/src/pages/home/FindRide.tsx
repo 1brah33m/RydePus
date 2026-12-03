@@ -5,6 +5,7 @@ import { getLocation } from '../../config/locations'
 import { perSeatFare } from '../../config/pricing'
 import { formatCurrency } from '../../utils/format'
 import { AppHeader } from '../../components/navigation/AppHeader'
+import { PageContainer } from '../../components/layout/PageContainer'
 import { useApp } from '../../context/AppContext'
 import { useGroupJoin } from '../../hooks/useGroupJoin'
 import { Button } from '../../components/ui/Button'
@@ -77,9 +78,9 @@ export function FindRide() {
   }
 
   return (
-    <>
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       <AppHeader title="Find a ride" />
-      <div className="flex flex-col gap-5 pb-10 pt-3">
+      <div className="flex flex-col gap-5">
         <Card className="p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-400 dark:text-slate-500">Route</p>
           <RouteIndicator pickup={pickup} destination={destination} className="mt-1.5" />
@@ -208,6 +209,6 @@ export function FindRide() {
           onConfirm={(count) => void confirmJoinSeats(count)}
         />
       )}
-    </>
+    </PageContainer>
   )
 }

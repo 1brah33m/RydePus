@@ -15,6 +15,7 @@ import { GROUP_SEATS, groupFare, perSeatFare } from '../../config/pricing'
 import { useApp } from '../../context/AppContext'
 import { formatCurrency } from '../../utils/format'
 import { AppHeader } from '../../components/navigation/AppHeader'
+import { PageContainer } from '../../components/layout/PageContainer'
 import { Button } from '../../components/ui/Button'
 import { RouteSelector } from '../../components/shared/RouteSelector'
 import { MembershipBlockModal } from '../../components/groups/MembershipBlockModal'
@@ -51,9 +52,9 @@ export function CreateGroup() {
 
   if (!pickup || !destination) {
     return (
-      <>
+      <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
         <AppHeader title="New group" />
-        <div className="flex flex-col gap-5 pb-10 pt-3">
+        <div className="flex flex-col gap-5">
           <div className="rounded-3xl border border-border bg-card p-5">
             <div className="flex items-center gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
@@ -74,7 +75,7 @@ export function CreateGroup() {
             </div>
           </div>
         </div>
-      </>
+      </PageContainer>
     )
   }
 
@@ -122,7 +123,7 @@ export function CreateGroup() {
   const emptySeats = GROUP_SEATS - seats
 
   return (
-    <div className="flex min-h-full flex-col gap-5 pb-10 pt-10 lg:pt-8">
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       {/* Header — same pattern as Group details */}
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -370,6 +371,6 @@ export function CreateGroup() {
         }}
         onLeaveGroup={handleLeave}
       />
-    </div>
+    </PageContainer>
   )
 }

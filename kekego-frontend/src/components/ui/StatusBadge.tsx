@@ -22,37 +22,34 @@ const TRIP_LABELS: Record<TripStatus, string> = {
   CANCELLED: 'Cancelled',
 }
 
-function groupTone(status: GroupStatus): 'amber' | 'teal' | 'blue' | 'violet' | 'green' | 'rose' | 'ink' {
+// Pills use status colors only: done = green, in-progress = amber, pending/late = rose.
+function groupTone(status: GroupStatus): 'amber' | 'green' | 'rose' {
   switch (status) {
+    case 'COMPLETED':
+      return 'green'
+    case 'CANCELLED':
+      return 'rose'
     case 'WAITING':
-      return 'amber'
     case 'FULL':
     case 'SEARCHING_DRIVER':
-      return 'violet'
     case 'DRIVER_ASSIGNED':
     case 'DRIVER_ACCEPTED':
     case 'IN_TRIP':
-      return 'teal'
-    case 'COMPLETED':
-      return 'green'
-    case 'CANCELLED':
-      return 'rose'
+      return 'amber'
   }
 }
 
-function tripTone(status: TripStatus): 'amber' | 'teal' | 'blue' | 'green' | 'rose' | 'ink' {
+function tripTone(status: TripStatus): 'amber' | 'green' | 'rose' {
   switch (status) {
-    case 'PENDING':
-      return 'ink'
-    case 'DRIVER_ASSIGNED':
-    case 'DRIVER_ACCEPTED':
-      return 'blue'
-    case 'IN_PROGRESS':
-      return 'teal'
     case 'COMPLETED':
       return 'green'
     case 'CANCELLED':
+    case 'PENDING':
       return 'rose'
+    case 'DRIVER_ASSIGNED':
+    case 'DRIVER_ACCEPTED':
+    case 'IN_PROGRESS':
+      return 'amber'
   }
 }
 

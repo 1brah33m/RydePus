@@ -9,6 +9,7 @@ import { MembershipBlockModal } from '../../components/groups/MembershipBlockMod
 import { JoinSeatsModal } from '../../components/groups/JoinSeatsModal'
 import { cn } from '../../utils/cn'
 import { formatCurrency } from '../../utils/format'
+import { PageContainer } from '../../components/layout/PageContainer'
 import type { Group } from '../../types'
 
 type Filter = 'all' | 'open' | 'full'
@@ -68,7 +69,7 @@ export function GroupsPage() {
   ]
 
   return (
-    <div className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-10 lg:pt-8">
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Groups</h1>
@@ -210,7 +211,7 @@ export function GroupsPage() {
           onConfirm={(seats) => void confirmJoinSeats(seats)}
         />
       )}
-    </div>
+    </PageContainer>
   )
 }
 

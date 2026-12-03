@@ -7,10 +7,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 export function Card({ className, children, ...rest }: CardProps) {
   return (
-    <div
-      className={cn('rounded-2xl border border-border bg-card shadow-sm', className)}
-      {...rest}
-    >
+    <div className={cn('card', className)} {...rest}>
       {children}
     </div>
   )

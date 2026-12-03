@@ -21,6 +21,7 @@ import { Button } from '../../components/ui/Button'
 import { Alert } from '../../components/ui/Alert'
 import { MembershipBlockModal } from '../../components/groups/MembershipBlockModal'
 import { JoinSeatsModal } from '../../components/groups/JoinSeatsModal'
+import { PageContainer } from '../../components/layout/PageContainer'
 import { cn } from '../../utils/cn'
 
 export function GroupStatus() {
@@ -77,7 +78,7 @@ export function GroupStatus() {
 
   if (!group) {
     return (
-      <div className="flex flex-col gap-6 pb-10 pt-10 lg:pt-8">
+      <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card px-6 py-12 text-center">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-muted">
             <UserGroupIcon aria-hidden className="size-7 text-muted-foreground" />
@@ -90,7 +91,7 @@ export function GroupStatus() {
             Back to Home
           </Button>
         </div>
-      </div>
+      </PageContainer>
     )
   }
 
@@ -246,7 +247,7 @@ export function GroupStatus() {
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-5 pb-10 pt-10 lg:pt-8">
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       {/* Header */}
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -775,7 +776,7 @@ export function GroupStatus() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   )
 }
 

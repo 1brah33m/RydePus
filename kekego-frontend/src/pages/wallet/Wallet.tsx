@@ -1,6 +1,7 @@
 import { SparklesIcon, Wallet01Icon } from 'hugeicons-react'
 import { useApp } from '../../context/AppContext'
 import { AppHeader } from '../../components/navigation/AppHeader'
+import { PageContainer } from '../../components/layout/PageContainer'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 
@@ -15,9 +16,9 @@ export function WalletPage() {
   const { state } = useApp()
 
   return (
-    <>
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       <AppHeader title="Wallet" />
-      <div className="flex flex-col gap-5 pb-10 pt-3">
+      <div className="flex flex-col gap-5">
         <Card className="p-6 text-center">
           <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand-50 dark:bg-brand-500/10">
             <Wallet01Icon aria-hidden className="size-7 text-brand-700 dark:text-brand-300" />
@@ -68,6 +69,6 @@ export function WalletPage() {
           </Card>
         )}
       </div>
-    </>
+    </PageContainer>
   )
 }

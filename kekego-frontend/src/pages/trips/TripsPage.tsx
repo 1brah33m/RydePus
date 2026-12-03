@@ -9,6 +9,7 @@ import { TripCard } from '../../components/trips/TripCard'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { formatDayTime } from '../../utils/format'
 import { cn } from '../../utils/cn'
+import { PageContainer } from '../../components/layout/PageContainer'
 
 type Filter = 'all' | 'active' | 'completed' | 'cancelled'
 
@@ -44,7 +45,7 @@ export function TripsPage() {
   const total = state.trips.length
 
   return (
-    <div className="flex min-h-full flex-col gap-5 pb-8 pt-10 lg:pt-8">
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       {/* Header — count uses tabular numerals from the project mono token */}
       <header className="flex items-end justify-between gap-4">
         <div className="min-w-0">
@@ -181,6 +182,6 @@ export function TripsPage() {
           </Card>
         </section>
       )}
-    </div>
+    </PageContainer>
   )
 }

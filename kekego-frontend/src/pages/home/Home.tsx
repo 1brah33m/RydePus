@@ -17,10 +17,9 @@ import { MembershipBlockModal } from '../../components/groups/MembershipBlockMod
 import { JoinSeatsModal } from '../../components/groups/JoinSeatsModal'
 import type { SelectOption } from '../../components/ui/Select'
 import { cn } from '../../utils/cn'
+import { PageContainer } from '../../components/layout/PageContainer'
 
 const LOCATION_OPTIONS: SelectOption[] = CAMPUS_LOCATIONS.map((l) => ({ value: l.id, label: l.name }))
-
-const POPULAR_IDS = ['main-gate', 'lecture-theatre', 'soa', 'EVM']
 
 function firstName(fullName: string): string {
   return fullName.split(' ')[0]
@@ -101,11 +100,6 @@ export function Home() {
     setError(null)
   }
 
-  const handlePopular = (id: string) => {
-    setDestinationId(id)
-    setError(null)
-  }
-
   const handlePoolOpen = (group: Group) => {
     // Route through the shared join guard with an explicit seat picker, so
     // "already in a group" opens the membership modal and extra seats are
@@ -122,7 +116,7 @@ export function Home() {
     : 'S'
 
   return (
-    <div className="flex min-h-full flex-col gap-6 pb-8 pt-10 lg:pt-8">
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       {/* Greeting */}
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -200,32 +194,6 @@ export function Home() {
                     <ArrowUpDownIcon aria-hidden className="size-4.5" />
                   </button>
                 </div>
-              </div>
-
-              {/* Popular destinations */}
-              <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
-                <span className="mr-1 shrink-0 text-sm text-muted-foreground">Popular</span>
-                {POPULAR_IDS.map((id) => {
-                  const loc = CAMPUS_LOCATIONS.find((l) => l.id === id)
-                  if (!loc) return null
-                  const active = destinationId === id
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handlePopular(id)}
-                      aria-pressed={active}
-                      className={cn(
-                        'min-w-0 max-w-full rounded-full border px-3 py-1.5 text-left text-sm font-semibold break-words whitespace-normal transition-colors sm:px-3.5 sm:py-2',
-                        active
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground',
-                      )}
-                    >
-                      {loc.name}
-                    </button>
-                  )
-                })}
               </div>
 
               {error && (
@@ -374,7 +342,7 @@ export function Home() {
           onConfirm={(count) => void confirmJoinSeats(count)}
         />
       )}
-    </div>
+    </PageContainer>
   )
 }
 

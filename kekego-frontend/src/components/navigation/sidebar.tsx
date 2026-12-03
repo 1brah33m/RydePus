@@ -1,9 +1,8 @@
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { ArrowRight01Icon, Moon01Icon, SidebarLeftIcon, Sun01Icon } from 'hugeicons-react'
+import { ArrowRight01Icon, SidebarLeftIcon } from 'hugeicons-react'
 import * as SidebarPrimitive from '@animate-ui/react/primitives/sidebar'
 import { Logo } from '../ui/Logo'
-import { useTheme } from '../../context/ThemeContext'
 import { cn } from '../../utils/cn'
 
 /**
@@ -16,7 +15,7 @@ import { cn } from '../../utils/cn'
  */
 
 const SIDEBAR_WIDTH = '16rem'
-const SIDEBAR_WIDTH_ICON = '4rem'
+const SIDEBAR_WIDTH_ICON = '5rem'
 
 export type SidebarIcon = ComponentType<{
   className?: string
@@ -70,7 +69,7 @@ export function Sidebar({ className, children }: { className?: string; children:
 
   return (
     <div
-      className={cn('group peer hidden text-sidebar-foreground lg:block', className)}
+      className={cn('group peer hidden text-ink lg:block', className)}
       data-state={state}
       data-collapsible={state === 'collapsed' ? 'icon' : ''}
       data-side="left"
@@ -84,12 +83,12 @@ export function Sidebar({ className, children }: { className?: string; children:
       <SidebarPrimitive.Container
         data-slot="sidebar-container"
         data-side="left"
-        className="fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) border-r border-sidebar-border lg:flex group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+        className="fixed inset-y-0 left-0 z-10 hidden h-svh w-(--sidebar-width) p-[14px] lg:flex group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
       >
         <SidebarPrimitive.Highlight
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex size-full flex-col bg-sidebar"
+          className="flex size-full flex-col rounded-[26px] bg-panel"
         >
           {children}
         </SidebarPrimitive.Highlight>
@@ -112,7 +111,7 @@ export function SidebarFooter({ className, children }: { className?: string; chi
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn('flex flex-col gap-2 border-t border-sidebar-border p-2', className)}
+      className={cn('flex flex-col gap-2 border-t border-hair p-2', className)}
     >
       {children}
     </div>
@@ -145,7 +144,7 @@ export function SidebarGroupLabel({ className, children }: { className?: string;
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        'flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden',
+        'label flex h-8 shrink-0 items-center px-2 group-data-[collapsible=icon]:hidden',
         className,
       )}
     >
@@ -184,16 +183,18 @@ export function SidebarMenuButton({
         title={state === 'collapsed' ? label : undefined}
         data-slot="sidebar-menu-button"
         data-sidebar="menu-button"
+        data-active={undefined}
         className={({ isActive }) =>
           cn(
-            'flex h-10 w-full items-center gap-2.5 overflow-hidden rounded-xl px-2.5 text-sm font-medium outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-            isActive ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'text-sidebar-foreground/70',
-            'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
+            'nav-link w-full !rounded-xl px-2.5 py-2.5 text-[15px]',
+            isActive && 'nav-link--active bg-g-100',
+            !isActive && 'hover:bg-g-100/70 hover:text-ink',
+            'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
             className,
           )
         }
       >
-        <Icon aria-hidden className="size-4.5 shrink-0" />
+        <Icon aria-hidden className="size-[22px] shrink-0" />
         <span className="truncate group-data-[collapsible=icon]:hidden">{label}</span>
       </NavLink>
     </li>
@@ -212,7 +213,7 @@ export function SidebarRail({ className }: { className?: string }) {
       onClick={toggleSidebar}
       className={cn(
         'absolute inset-y-0 -right-2 z-20 hidden w-4 cursor-ew-resize lg:block',
-        'after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:bg-transparent after:transition-colors hover:after:bg-sidebar-border',
+        'after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:bg-transparent after:transition-colors hover:after:bg-hair',
         className,
       )}
     />
@@ -230,7 +231,7 @@ export function SidebarTrigger({ className }: { className?: string }) {
       aria-label="Toggle sidebar"
       title="Toggle sidebar (Ctrl+B)"
       className={cn(
-        'flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+        'icon-btn !h-9 !w-9 !shadow-none border border-hair !bg-card text-muted-foreground transition-colors hover:text-ink',
         className,
       )}
     >
@@ -242,26 +243,15 @@ export function SidebarTrigger({ className }: { className?: string }) {
 
 export function SidebarInset({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <main data-slot="sidebar-inset" className={cn('relative flex w-full flex-1 flex-col bg-background', className)}>
+    <main data-slot="sidebar-inset" className={cn('relative flex w-full min-w-0 flex-1 flex-col bg-page', className)}>
       {children}
     </main>
   )
 }
 
-/** Slim top bar with the collapse trigger. Desktop only. */
-export function SidebarTopbar({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        'hidden h-16 shrink-0 items-center gap-2 transition-[width,height] duration-300 ease-out group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 lg:flex',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2 px-4">
-        <SidebarTrigger className="-ml-1" />
-      </div>
-    </div>
-  )
+/** @deprecated Collapse trigger now lives inside the sidebar header. */
+export function SidebarTopbar() {
+  return null
 }
 
 /**
@@ -288,19 +278,20 @@ export function SidebarNav({
   footerNote: string
 }) {
   const { state } = useSidebar()
-  const { theme, toggleTheme } = useTheme()
   const collapsed = state === 'collapsed'
-  const isDark = theme === 'dark'
   return (
     <Sidebar>
       <SidebarHeader>
-        <NavLink
-          to={homeTo}
-          aria-label={brandLabel}
-          className="flex h-12 items-center gap-2.5 rounded-xl px-2 outline-none transition-colors hover:bg-sidebar-accent group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
-        >
-          {collapsed ? <Logo iconOnly /> : <Logo />}
-        </NavLink>
+        <div className="flex items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center">
+          <NavLink
+            to={homeTo}
+            aria-label={brandLabel}
+            className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[20px] px-2 outline-none transition-colors hover:bg-g-100 group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          >
+            {collapsed ? <Logo iconOnly /> : <Logo />}
+          </NavLink>
+          <SidebarTrigger className="shrink-0" />
+        </div>
       </SidebarHeader>
 
       <SidebarContent>
@@ -321,46 +312,32 @@ export function SidebarNav({
           aria-label={`View ${userName} profile`}
           className={({ isActive }) =>
             cn(
-              'group/profile flex items-center gap-2.5 rounded-xl border p-2 outline-none transition-colors',
-              'focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar',
+              'group/profile flex items-center gap-2.5 rounded-[20px] border p-2 outline-none transition-colors',
               isActive
-                ? 'border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground'
-                : 'border-transparent hover:border-sidebar-border/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                ? 'border-hair bg-g-100 text-ink'
+                : 'border-transparent hover:border-hair hover:bg-g-100/70 hover:text-ink',
               'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:hover:border-transparent group-data-[collapsible=icon]:hover:bg-transparent',
             )
           }
         >
           <span
             aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground ring-1 ring-sidebar-border transition-shadow group-hover/profile:shadow-sm group-data-[collapsible=icon]:ring-0"
+            className="avatar avatar--2 flex size-9 shrink-0 text-xs"
           >
             {userInitials}
           </span>
           <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
             <span className="block truncate text-sm font-semibold leading-tight">{userName}</span>
-            <span className="mt-0.5 block truncate text-[11px] font-medium leading-tight text-sidebar-foreground/60">
+            <span className="mt-0.5 block truncate text-[11px] font-medium leading-tight text-faint">
               {userMeta}
             </span>
           </span>
           <ArrowRight01Icon
             aria-hidden
-            className="size-4 shrink-0 text-sidebar-foreground/40 transition-transform duration-200 group-hover/profile:translate-x-0.5 group-data-[collapsible=icon]:hidden"
+            className="size-4 shrink-0 text-faint transition-transform duration-200 group-hover/profile:translate-x-0.5 group-data-[collapsible=icon]:hidden"
           />
         </NavLink>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="flex size-9 items-center justify-center rounded-xl text-sidebar-foreground/70 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:self-center"
-        >
-          {isDark ? (
-            <Sun01Icon aria-hidden className="size-4.5" />
-          ) : (
-            <Moon01Icon aria-hidden className="size-4.5" />
-          )}
-        </button>
-        <p className="px-3 pb-1 text-[11px] text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">{footerNote}</p>
+        <p className="px-3 pb-1 text-[11px] text-faint group-data-[collapsible=icon]:hidden">{footerNote}</p>
       </SidebarFooter>
     </Sidebar>
   )

@@ -11,36 +11,32 @@ interface AuthSplitLayoutProps {
 }
 
 /**
- * Two-column auth shell. The reference login mock is used as a layout guide
- * only: single centered column on mobile, brand panel + form column on `md+`.
- *
- * Everything is our own design tokens (no hard-coded grays/indigos): the form
- * side uses `background`/`foreground`/`muted`, and the brand panel forces the
- * `dark` token scope over a fixed near-black so `Logo` and the keke
- * illustration stay light-on-dark in both modes.
+ * Two-column auth shell. Single centered column on mobile, brand panel +
+ * form column on `md+`. The brand panel is the Fernly deep surface
+ * (on-dark text); the form side is page/panel/card.
  */
 export function AuthSplitLayout({ title, subtitle, children }: AuthSplitLayoutProps) {
   return (
-    <div className="flex min-h-full flex-col bg-background md:flex-row">
+    <div className="flex min-h-full flex-col bg-page text-ink md:flex-row">
       {/* Brand panel — desktop only. */}
-      <div className="dark relative hidden w-[44%] shrink-0 flex-col justify-between overflow-hidden p-10 text-foreground md:flex lg:w-1/2 lg:p-12">
+      <div className="deep relative hidden w-[44%] shrink-0 flex-col justify-between overflow-hidden rounded-[26px] p-10 md:flex lg:w-1/2 lg:p-12">
         <PulseBarsGradient className="absolute inset-0" />
-        <Logo className="relative z-10 animate-ryde-rise" />
+        <Logo className="relative z-10 animate-ryde-rise [&_span]:!text-on-dark [&_.text-g-700]:!text-on-dark-faint" />
         <div className="relative z-10">
-          <h2 className="mt-8 animate-ryde-rise animate-delay-150 text-balance font-heading text-5xl font-bold leading-[1.05] tracking-tight">
+          <h2 className="mt-8 animate-ryde-rise animate-delay-150 text-balance text-5xl font-semibold leading-[1.05] tracking-tight text-on-dark">
             <ShimmeringText
               text="Ride together, split the fare."
               duration={2}
-              color="var(--foreground)"
-              shimmeringColor="#ffffff"
+              color="var(--on-dark)"
+              shimmeringColor="var(--on-dark-faint)"
             />
           </h2>
-          <p className="mt-3 max-w-sm animate-ryde-rise animate-delay-300 text-base leading-relaxed text-muted-foreground">
+          <p className="mt-3 max-w-sm animate-ryde-rise animate-delay-300 text-base leading-relaxed text-on-dark-muted">
             Find campus groups heading your way, split the fare, and share the keke with fellow
             students.
           </p>
         </div>
-        <p className="relative z-10 animate-ryde-rise animate-delay-300 text-xs text-muted-foreground">
+        <p className="relative z-10 animate-ryde-rise animate-delay-300 text-xs text-on-dark-muted">
           Rydepus · Campus rides for students and drivers
         </p>
       </div>
@@ -59,7 +55,7 @@ export function AuthSplitLayout({ title, subtitle, children }: AuthSplitLayoutPr
           <Logo className="animate-ryde-rise md:hidden" />
           <div className="mt-10 md:mt-0">
             {title && (
-              <h1 className="animate-ryde-rise animate-delay-75 text-[26px] font-bold tracking-tight text-foreground">
+              <h1 className="animate-ryde-rise animate-delay-75 text-[26px] font-semibold tracking-tight text-ink">
                 {title}
               </h1>
             )}

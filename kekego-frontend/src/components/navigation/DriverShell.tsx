@@ -3,7 +3,7 @@ import { Home01Icon, InboxIcon, UserCircleIcon, Wallet01Icon } from 'hugeicons-r
 import { useAuth } from '../../context/AuthContext'
 import { initials } from '../../utils/nameInitials'
 import { DriverBottomNav } from '../driver/DriverBottomNav'
-import { SidebarInset, SidebarNav, SidebarProvider, SidebarTopbar } from './sidebar'
+import { SidebarInset, SidebarNav, SidebarProvider } from './sidebar'
 import type { SidebarNavItem } from './sidebar'
 
 const ITEMS: SidebarNavItem[] = [
@@ -15,8 +15,8 @@ const ITEMS: SidebarNavItem[] = [
 
 /**
  * Shell for driver dashboard pages: collapsible desktop sidebar (lg+) plus
- * a mobile bottom tab bar. Content is centered in `max-w-5xl` with fluid
- * padding.
+ * a mobile bottom tab bar. Fernly frame: max 1680 centered,
+ * 252 + 1fr app grid, 14px gap/padding.
  */
 export function DriverShell({ children }: DriverShellProps) {
   const { student } = useAuth()
@@ -25,21 +25,24 @@ export function DriverShell({ children }: DriverShellProps) {
 
   return (
     <SidebarProvider defaultOpen>
-      <SidebarNav
-        homeTo="/driver"
-        brandLabel="Rydepus driver home"
-        items={ITEMS}
-        userInitials={initials(parts[0] ?? 'Driver', parts.slice(1).join(' ')) || 'D'}
-        userName={fullName}
-        userMeta="Driver"
-        profileTo="/driver/profile"
-        footerNote="Rydepus · Campus Shuttle (MVP)"
-      />
-      <SidebarInset className="min-h-full min-w-0 pb-24 safe-top lg:pb-12">
-        <SidebarTopbar />
-        <div className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 lg:px-8">{children}</div>
-        <DriverBottomNav />
-      </SidebarInset>
+      <div className="shell">
+        <div className="app-grid">
+          <SidebarNav
+            homeTo="/driver"
+            brandLabel="Rydepus driver home"
+            items={ITEMS}
+            userInitials={initials(parts[0] ?? 'Driver', parts.slice(1).join(' ')) || 'D'}
+            userName={fullName}
+            userMeta="Driver"
+            profileTo="/driver/profile"
+            footerNote="Rydepus · Campus Shuttle (MVP)"
+          />
+          <SidebarInset className="min-h-full min-w-0 pb-24 safe-top lg:pb-12">
+            <div className="board mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 lg:px-8">{children}</div>
+            <DriverBottomNav />
+          </SidebarInset>
+        </div>
+      </div>
     </SidebarProvider>
   )
 }

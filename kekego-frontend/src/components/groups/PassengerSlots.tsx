@@ -25,7 +25,7 @@ export function PassengerSlots({
   const total = Math.max(maxSlots, members.length + paid)
 
   return (
-    <ul className="divide-y divide-ink-100 dark:divide-white/5">
+    <ul className="divide-y divide-border">
       {Array.from({ length: total }, (_, i) => {
         const row = rows[i]
         const member = row?.kind === 'member' ? row.member : undefined
@@ -33,27 +33,27 @@ export function PassengerSlots({
         return (
           <li key={member?.id ?? (isPaid ? `paid-${row?.index ?? i}` : `empty-${i}`)} className="flex items-center gap-2.5 py-2">
             {isPaid ? (
-              <CreditCardIcon aria-hidden className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />
+              <CreditCardIcon aria-hidden className="size-5 shrink-0 text-g-600" />
             ) : member ? (
-              <CheckmarkCircle02Icon aria-hidden className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />
+              <CheckmarkCircle02Icon aria-hidden className="size-5 shrink-0 text-g-600" />
             ) : (
-              <CircleIcon aria-hidden className="size-5 shrink-0 text-ink-300 dark:text-slate-600" />
+              <CircleIcon aria-hidden className="size-5 shrink-0 text-hatch" />
             )}
             <span
               className={cn(
                 'truncate text-sm',
-                member || isPaid ? 'font-medium text-ink-800 dark:text-slate-200' : 'text-ink-400 dark:text-slate-500',
+                member || isPaid ? 'font-medium text-ink' : 'text-faint',
               )}
             >
               {member ? member.name : isPaid ? 'Seat paid for' : waitingLabel}
             </span>
             {member?.isCurrentUser && (
-              <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+              <span className="ml-auto rounded-full bg-g-100 px-2 py-0.5 text-[10px] font-semibold text-g-800">
                 You
               </span>
             )}
             {isPaid && (
-              <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+              <span className="ml-auto rounded-full bg-g-100 px-2 py-0.5 text-[10px] font-semibold text-g-800">
                 Paid
               </span>
             )}

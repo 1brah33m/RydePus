@@ -25,6 +25,7 @@ import { Select } from '../../components/ui/Select'
 import { Modal } from '../../components/ui/Modal'
 import { Alert } from '../../components/ui/Alert'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
+import { PageContainer } from '../../components/layout/PageContainer'
 import { cn } from '../../utils/cn'
 
 const LEVELS = [100, 200, 300, 400, 500, 600, 700].map((n) => ({
@@ -108,7 +109,7 @@ export function Profile() {
   ]
 
   return (
-    <div className="flex min-h-full flex-col gap-5 pb-8 pt-10 lg:pt-8">
+    <PageContainer className="flex min-h-full min-w-0 flex-col gap-5 pb-10 pt-6 lg:pt-8">
       {/* Header — same pattern as Trips / Groups */}
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -229,13 +230,6 @@ export function Profile() {
               </Badge>
               <ArrowRight01Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             </button>
-            <div className="flex w-full items-center gap-3 px-5 py-4">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-                <Moon01Icon aria-hidden className="size-4.5 text-muted-foreground" />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">Dark Mode</span>
-              <ThemeToggle />
-            </div>
             <button
               type="button"
               onClick={() => setNotice('Our help centre is coming soon.')}
@@ -247,6 +241,13 @@ export function Profile() {
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">Help &amp; Support</span>
               <ArrowRight01Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             </button>
+            <div className="flex w-full items-center gap-3 px-5 py-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                <Moon01Icon aria-hidden className="size-4.5 text-muted-foreground" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">Dark Mode</span>
+              <ThemeToggle />
+            </div>
           </div>
         </Card>
       </section>
@@ -312,6 +313,6 @@ export function Profile() {
           </Button>
         </div>
       </Modal>
-    </div>
+    </PageContainer>
   )
 }

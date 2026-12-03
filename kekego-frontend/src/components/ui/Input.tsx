@@ -7,12 +7,11 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
   hint?: string
   leadingIcon?: ReactNode
-  /** Dark-field styling for charcoal surfaces. */
+  /** @deprecated Fernly is light-only; tone is ignored. */
   tone?: 'light' | 'dark'
 }
 
-export function Input({ label, error, hint, leadingIcon, className, id, tone = 'light', ...rest }: InputProps) {
-  void tone
+export function Input({ label, error, hint, leadingIcon, className, id, ...rest }: InputProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
@@ -20,20 +19,13 @@ export function Input({ label, error, hint, leadingIcon, className, id, tone = '
   return (
     <div className="w-full">
       {label && (
-        <label
-          htmlFor={inputId}
-          className={cn('mb-1.5 block text-sm font-medium text-muted-foreground')}
-        >
+        <label htmlFor={inputId} className="label mb-1.5 block">
           {label}
         </label>
       )}
       <div className="relative">
         {leadingIcon && (
-          <span
-            className={cn(
-              'pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted-foreground',
-            )}
-          >
+          <span className="pointer-events-none absolute inset-y-0 left-[18px] flex items-center text-faint">
             {leadingIcon}
           </span>
         )}
@@ -42,21 +34,21 @@ export function Input({ label, error, hint, leadingIcon, className, id, tone = '
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-12 w-full rounded-lg border border-border bg-input px-4 text-base text-foreground transition placeholder:text-muted-foreground',
-            'focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none',
-            leadingIcon ? 'pl-10' : undefined,
-            error ? 'border-destructive/60' : 'hover:border-ring/50',
+            'h-[50px] w-full rounded-[12px] border border-transparent bg-card px-4 text-[15px] text-ink shadow transition placeholder:text-faint',
+            'hover:border-hair focus:border-g-600 focus:outline-none',
+            leadingIcon ? 'pl-11' : undefined,
+            error ? 'border-rose/60' : undefined,
             className,
           )}
           {...rest}
         />
       </div>
       {error ? (
-        <p id={`${inputId}-error`} role="alert" className={cn('mt-1.5 animate-ryde-shake text-sm text-destructive')}>
+        <p id={`${inputId}-error`} role="alert" className="animate-ryde-shake mt-1.5 text-sm text-rose">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${inputId}-hint`} className={cn('mt-1.5 text-sm text-muted-foreground')}>
+        <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-muted-foreground">
           {hint}
         </p>
       ) : null}

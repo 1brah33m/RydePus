@@ -22,7 +22,7 @@ export function Select({ label, options, placeholder, error, className, id, ...r
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={selectId} className="mb-1.5 block text-sm font-medium text-muted-foreground">
+        <label htmlFor={selectId} className="label mb-1.5 block">
           {label}
         </label>
       )}
@@ -31,9 +31,9 @@ export function Select({ label, options, placeholder, error, className, id, ...r
           id={selectId}
           aria-invalid={error ? true : undefined}
           className={cn(
-            'h-12 w-full appearance-none rounded-lg border border-border bg-input px-4 pr-10 text-base text-foreground transition-shadow',
-            'focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none',
-            error ? 'border-destructive/60' : undefined,
+            'h-[50px] w-full appearance-none rounded-[12px] border border-transparent bg-card px-4 pr-10 text-[15px] text-ink shadow transition',
+            'hover:border-hair focus:border-g-600 focus:outline-none',
+            error ? 'border-rose/60' : undefined,
             className,
           )}
           {...rest}
@@ -51,11 +51,11 @@ export function Select({ label, options, placeholder, error, className, id, ...r
         </select>
         <ArrowDown01Icon
           aria-hidden
-          className="pointer-events-none absolute right-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute right-3.5 top-1/2 size-5 -translate-y-1/2 text-faint"
         />
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-sm text-destructive">
+        <p role="alert" className="mt-1.5 text-sm text-rose">
           {error}
         </p>
       )}

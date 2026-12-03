@@ -18,17 +18,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-primary/40 shadow-sm',
-  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:bg-secondary/40 shadow-sm',
-  outline: 'border border-border bg-background text-foreground hover:border-ring hover:text-foreground',
-  ghost: 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-  danger: 'bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20',
+  primary: 'btn--primary border-0 shadow text-on-dark disabled:opacity-50',
+  secondary: 'rounded-full bg-g-100 text-g-950 hover:brightness-105 disabled:opacity-50 shadow-sm',
+  outline: 'rounded-full border border-hair bg-card text-ink hover:bg-g-100 disabled:opacity-50 shadow-sm',
+  ghost: 'btn--ghost !shadow-none disabled:opacity-50',
+  danger: 'rounded-full border border-rose/30 bg-rose-bg text-rose hover:brightness-95 disabled:opacity-50',
 }
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'min-h-9 px-3 py-1.5 text-sm rounded-lg gap-1.5',
-  md: 'min-h-11 px-4 py-2 text-sm rounded-lg gap-2',
-  lg: 'min-h-13 px-4 py-3 text-[15px] sm:px-6 sm:text-base rounded-xl gap-2',
+  sm: 'min-h-[46px] px-5 py-2 text-sm rounded-full gap-1.5',
+  md: 'min-h-[54px] px-[26px] py-2 text-[16px] rounded-full gap-2',
+  lg: 'min-h-[54px] px-[26px] py-3 text-[16px] rounded-full gap-2',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -36,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const classes = cn(
-    'btn-press inline-flex min-w-0 max-w-full items-center justify-center text-center leading-snug font-semibold break-words transition-colors select-none disabled:pointer-events-none',
+    'btn-press inline-flex min-w-0 max-w-full items-center justify-center text-center leading-snug font-medium break-words select-none disabled:pointer-events-none',
     variantClasses[variant],
     sizeClasses[size],
     fullWidth && 'w-full',
