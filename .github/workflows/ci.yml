@@ -13,9 +13,6 @@ jobs:
   test:
     name: Tests and migrations
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: kekego-backend
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +20,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: kekego-backend/requirements-dev.txt
+          cache-dependency-path: requirements-dev.txt
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
@@ -51,9 +48,6 @@ jobs:
   lint:
     name: Lint (ruff)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: kekego-backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -109,9 +103,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    defaults:
-      run:
-        working-directory: kekego-backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
