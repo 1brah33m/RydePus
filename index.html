@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      try {
+        var accent = localStorage.getItem('rydepus.accent.v1');
+        if (accent && accent !== 'forest') {
+          localStorage.removeItem('rydepus.accent.v1');
+        }
+        document.documentElement.removeAttribute('data-accent');
+        var storedTheme = localStorage.getItem('rydepus.theme.v1');
+        var theme = storedTheme === 'dark' || storedTheme === 'light'
+          ? storedTheme
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#121815' : '#e9ebe9');
+      } catch (e) {}
+    </script>
+    <meta id="app-theme-color" name="theme-color" content="#e9ebe9" />
+    <link rel="icon" href="/pwa/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Uber-inspired campus transportation and ride-sharing for students and drivers." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Rydepus" />
+    <title>Rydepus - Campus Shuttle & Rides</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

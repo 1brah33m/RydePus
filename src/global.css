@@ -1,0 +1,152 @@
+/* Fernly design tokens - extracted from https://demo.codeandchill.store/fernly/ */
+/* Only accent: forest. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* ---------- colors / base ---------- */
+  --page: #e9ebe9;   /* app bg, theme-color */
+  --panel: #f5f6f5;  /* sidebar, topbar, board, day, input-bg-alt */
+  --card: #fdfdfc;   /* card, search input, task, tray, menu */
+  --hair: #e3e7e4;   /* borders, grid lines */
+  --ink: #131a15;    /* primary text */
+  --muted: #646d67;  /* secondary text */
+  --faint: #6c756f;  /* tertiary / placeholder */
+  --hatch: #8d9a92;  /* planned / hatched pattern stroke */
+
+  /* ---------- colors / brand - forest default ---------- */
+  --g-950: #0d3a23;
+  --g-800: #155a37;
+  --g-700: #1d7347; /* primary action, links, active nav */
+  --g-600: #27865a; /* focus, chart line */
+  --g-400: #5dbd8b;
+  --g-100: #e3f2e9; /* soft tint bg, hover */
+
+  --deep: color-mix(in srgb, var(--g-950) 55%, #000); /* promo, tracker bg */
+  --swirl: color-mix(in srgb, var(--g-400) 22%, transparent); /* decorative pattern */
+
+  /* ---------- colors / status ---------- */
+  --amber: #b06d0a; --amber-bg: #fdf3e2; /* in-progress */
+  --rose: #c23b3b; --rose-bg: #fdeceb;   /* pending / late / danger */
+  --success: var(--g-700); --success-bg: var(--g-100);
+  --on-dark: #f1f8f3; /* text on --g-950 / --deep */
+  --on-dark-muted: #b9d4c3; /* secondary on dark */
+  --on-dark-faint: #b9e6cb; /* hero note on dark */
+
+  /* ---------- typography ---------- */
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --text-xs: 11px; --text-sm: 12.5px; --text-base: 15px;
+  --text-card: 19px; --text-title: clamp(30px, 3vw, 40px);
+  --text-hero-num: clamp(42px, 4vw, 56px);
+  --text-kpi: clamp(30px, 2.6vw, 40px);
+
+  --leading-body: 1.45; --leading-tight: 1.1; --leading-flat: 1;
+  --leading-loose: 1.6; /* faq answer */
+  --tracking-title: -0.035em; --tracking-card: -0.02em;
+  --tracking-num: -0.04em; --tracking-label: 0.06em; /* uppercase labels */
+
+  /* ---------- spacing ---------- */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; /* --gap */
+  --space-5: 20px; --space-6: 26px; --space-7: 28px;
+  --gap: 16px; /* grid gap dashboard/analytics */
+  --gap-app: 14px; /* .app / .shell grid */
+  --pad-board: 28px 22px 22px;
+  --pad-card: 22px;
+
+  /* ---------- radius ---------- */
+  --r-lg: 26px; /* sidebar, topbar, board */
+  --r-md: 20px; /* card */
+  --r-task: 16px; --r-day: 14px; --r-input: 12px;
+  --r-dlg: 22px; --r-panel: 26px;
+  --r-pill: 999px; --r-round: 50%;
+
+  /* ---------- shadow ---------- */
+  --shadow: 0 1px 2px #131a150a, 0 8px 24px -12px #131a151a; /* card, seg, task */
+  --shadow-dlg: 0 30px 80px -20px #131a1573;
+  --shadow-pop: 0 0 0 1px var(--hair), 0 24px 60px -20px #131a1559; /* tray, menu */
+  --shadow-toast: 0 16px 40px -14px #0d3a2399;
+  --shadow-hero: 0 14px 30px -16px #0d3a23b3; /* .stat--hero */
+  --focus: 0 0 0 3px var(--card), 0 0 0 5px var(--g-600);
+
+  /* ---------- layout ---------- */
+  --max-w: 1680px;
+  --sidebar-w: 252px; /* 224px <=1360px, drawer <=1024px */
+  --topbar-h: 50px; /* search input h, btn h 54px */
+
+  /* ---------- components ---------- */
+  --btn-h: 54px; --btn-h-sm: 46px; --btn-pad: 0 26px;
+  --btn-primary-bg: linear-gradient(180deg, var(--g-700), var(--g-950));
+  --btn-primary-bg-hover: linear-gradient(180deg, var(--g-600), var(--g-800));
+  --input-h: 50px; --input-bg: var(--card);
+  --icon-btn: 44px; --icon-btn-round: 52px;
+  --avatar: 44px; --avatar-lg: 54px; --avatar-xl: 72px;
+
+  /* ---------- motion ---------- */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --dur-1: .2s; --dur-2: .25s; --dur-3: .3s; --dur-drawer: .45s;
+
+  /* ---------- breakpoints (for agent) ---------- */
+  --bp-xl: 1360px; --bp-lg: 1180px; --bp-md: 1024px;
+  --bp-sm: 720px; --bp-xs: 400px;
+}
+
+/* Only forest is supported — no alternate accent overrides. */
+
+/* Dark build, derived from the forest ramp. Soft (not pure-black) surfaces,
+   muted text, restrained greens. Toggled via <html class="dark">. */
+html.dark {
+  color-scheme: dark;
+
+  /* ---------- colors / base ---------- */
+  --page: #121815;   /* app bg, theme-color */
+  --panel: #161e1b;  /* sidebar, topbar, board */
+  --card: #1c2622;   /* card, search input, task, tray, menu */
+  --hair: #2c3a34;   /* borders, grid lines */
+  --ink: #dde6df;    /* primary text */
+  --muted: #9faea6;  /* secondary text */
+  --faint: #84948b;  /* tertiary / placeholder */
+  --hatch: #5d6d64;  /* planned / hatched pattern stroke */
+
+  /* ---------- colors / brand - forest, restrained for dark ---------- */
+  --g-950: #0d3a23;
+  --g-800: #1c6a43;
+  --g-700: #2f9463; /* primary action, links, active nav */
+  --g-600: #43a974; /* focus, chart line */
+  --g-400: #6fc493;
+  --g-100: #1a3a2d; /* soft tint bg, hover */
+
+  --deep: #0c1712; /* promo, tracker bg */
+  --swirl: color-mix(in srgb, var(--g-400) 22%, transparent);
+
+  /* ---------- colors / status ---------- */
+  --amber: #cfa14e; --amber-bg: #2b2111; /* in-progress */
+  --rose: #d67f7f; --rose-bg: #2e1a1a;   /* pending / late / danger */
+  --success: var(--g-400); --success-bg: var(--g-100);
+  --on-dark: #f1f8f3;
+  --on-dark-muted: #b9d4c3;
+  --on-dark-faint: #b9e6cb;
+
+  /* ---------- shadow ---------- */
+  --shadow: 0 1px 2px #00000040, 0 8px 24px -12px #00000066;
+  --shadow-dlg: 0 30px 80px -20px #00000080;
+  --shadow-pop: 0 0 0 1px var(--hair), 0 24px 60px -20px #00000080;
+  --shadow-toast: 0 16px 40px -14px #00000080;
+  --shadow-hero: 0 14px 30px -16px #00000080;
+  --focus: 0 0 0 3px var(--card), 0 0 0 5px var(--g-600);
+}
+
+html.dark ::selection {
+  background: var(--g-800);
+}
+
+/* Agent rules:
+  bg: var(--page) > var(--panel) > var(--card)
+  text: var(--ink) > var(--muted) > var(--faint)
+  primary: var(--g-700), hover var(--g-600), deep var(--g-950)
+  body { background: var(--page); color: var(--ink); font: 400 15px/1.45 var(--font); }
+  .card { background: var(--card); border-radius: var(--r-md); box-shadow: var(--shadow); padding: var(--pad-card); }
+*/

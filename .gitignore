@@ -1,0 +1,84 @@
+# =====================================================================
+# KekeGo monorepo — single-project gitignore (Django + React/Vite)
+# NEVER commit secrets, local databases, backups or install dirs.
+# =====================================================================
+
+# Environment / secrets - NEVER commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.python-version
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+*.sqlite3-journal
+media/
+staticfiles/
+staticfiles/collectstatic/
+backups/
+backups/*.dump
+backups/*.sqlite
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+dev-dist/
+*.local
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Test / coverage / lint
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.tox/
+.mypy_cache/
+.coverage.*
+*.cover
+.hypothesis/
+.cache/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# TypeScript / build
+*.tsbuildinfo
+
+# PWA workbox (generated)
+# (dist/ and dev-dist/ already ignored above)
+
+# Docker
+.docker/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db

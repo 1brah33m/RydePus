@@ -1,0 +1,651 @@
+@import "./global.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Fernly wiring: global.css owns every raw value. This file only maps
+   Tailwind semantic keys + app component classes to var(--*).
+   No hardcoded hex here except one-off pastel avatar backgrounds. */
+
+@theme inline {
+  /* ---- Fernly surfaces / text (new canonical utilities: bg-page, bg-panel,
+     bg-card, text-ink, text-muted, text-faint, border-hair, ...) ---- */
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-hair: var(--hair);
+  --color-ink: var(--ink);
+  --color-faint: var(--faint);
+  --color-hatch: var(--hatch);
+  --color-deep: var(--deep);
+  --color-swirl: var(--swirl);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-on-dark-faint: var(--on-dark-faint);
+
+  /* ---- brand ramp as Tailwind colors (bg-g-700, text-g-600, ...) ---- */
+  --color-g-950: var(--g-950);
+  --color-g-800: var(--g-800);
+  --color-g-700: var(--g-700);
+  --color-g-600: var(--g-600);
+  --color-g-400: var(--g-400);
+  --color-g-100: var(--g-100);
+
+  /* ---- status (bg-amber-bg, text-amber, bg-rose-bg, ...) ---- */
+  --color-amber-bg: var(--amber-bg);
+  --color-rose-bg: var(--rose-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+
+  /* ---- shadcn-style semantic keys remapped to Fernly ---- */
+  --color-background: var(--page);
+  --color-foreground: var(--ink);
+  --color-primary: var(--g-700);
+  --color-primary-foreground: var(--on-dark);
+  --color-secondary: var(--panel);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--panel);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--g-100);
+  --color-accent-foreground: var(--g-950);
+  --color-border: var(--hair);
+  --color-input: var(--card);
+  --color-ring: var(--g-600);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--ink);
+  --color-card-foreground: var(--ink);
+  --color-destructive: var(--rose);
+  --color-destructive-foreground: var(--on-dark);
+
+  /* ---- sidebar / topbar ---- */
+  --color-sidebar: var(--panel);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-accent: var(--g-100);
+  --color-sidebar-accent-foreground: var(--g-950);
+  --color-sidebar-border: var(--hair);
+  --color-sidebar-primary: var(--g-950);
+  --color-sidebar-primary-foreground: var(--on-dark);
+  --color-sidebar-ring: var(--g-600);
+
+  /* ---- charts map to the tonal green ramp ---- */
+  --color-chart-1: var(--g-600);
+  --color-chart-2: var(--g-700);
+  --color-chart-3: var(--g-400);
+  --color-chart-4: var(--g-800);
+  --color-chart-5: var(--hatch);
+
+  /* ---- legacy aliases (scrapped hex, now pointers to Fernly).
+     Keeps old classes like bg-ink-50 / text-brand-700 / bg-charcoal
+     rendering while the old palette itself is gone. ---- */
+  --color-charcoal: var(--deep);
+  --color-ink-50: var(--panel);
+  --color-ink-100: var(--g-100);
+  --color-ink-200: var(--hair);
+  --color-ink-300: var(--hatch);
+  --color-ink-400: var(--faint);
+  --color-ink-500: var(--muted);
+  --color-ink-600: var(--muted);
+  --color-ink-700: var(--ink);
+  --color-ink-800: var(--ink);
+  --color-ink-900: var(--ink);
+  --color-brand-50: var(--g-100);
+  --color-brand-100: var(--g-100);
+  --color-brand-200: var(--g-100);
+  --color-brand-300: var(--g-400);
+  --color-brand-400: var(--g-400);
+  --color-brand-500: var(--g-700);
+  --color-brand-600: var(--g-700);
+  --color-brand-700: var(--g-800);
+  --color-keke-500: var(--g-600);
+
+  /* ---- type: one family only ---- */
+  --font-sans: var(--font);
+  --font-mono: var(--font);
+  --font-serif: var(--font);
+
+  /* ---- shape hierarchy ---- */
+  --radius-sm: var(--r-input);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-lg);
+  --radius-2xl: var(--r-lg);
+  --radius-3xl: var(--r-lg);
+
+  /* ---- depth: one base shadow ---- */
+  --shadow-sm: var(--shadow);
+  --shadow-md: var(--shadow);
+  --shadow-lg: var(--shadow-pop);
+  --shadow-xl: var(--shadow-dlg);
+  --shadow-2xl: var(--shadow-dlg);
+
+  --spacing: 0.25rem;
+  --letter-spacing: 0em;
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  * {
+    border-color: var(--hair);
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: var(--text-base);
+    line-height: var(--leading-body);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Titles stay tight + tracked-in, max 2 weights per view (500/600). */
+  h1 {
+    font-size: var(--text-title);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: var(--leading-tight);
+  }
+  h2 {
+    font-size: var(--text-card);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-card);
+    line-height: var(--leading-tight);
+  }
+  h3 {
+    font-size: var(--text-card);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-card);
+    line-height: var(--leading-tight);
+  }
+  h4, h5, h6 {
+    letter-spacing: var(--tracking-card);
+    font-weight: var(--font-weight-medium);
+  }
+  p {
+    line-height: var(--leading-body);
+  }
+
+  button {
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  ::selection {
+    background: var(--g-100);
+  }
+}
+
+/* ---------- Fernly component language ---------- */
+@layer components {
+  .card {
+    background: var(--card);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow);
+    padding: var(--pad-card);
+  }
+
+  .board {
+    background: var(--panel);
+    border-radius: var(--r-lg);
+    padding: var(--pad-board);
+  }
+
+  .panel {
+    background: var(--panel);
+    border-radius: var(--r-panel);
+  }
+
+  .btn--primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--btn-h);
+    padding: var(--btn-pad);
+    border-radius: var(--r-pill);
+    background: var(--btn-primary-bg);
+    color: var(--on-dark);
+    font-size: 16px;
+    font-weight: var(--font-weight-medium);
+    box-shadow: var(--shadow);
+    transition: filter var(--dur-2) var(--ease), transform var(--dur-1) var(--ease);
+  }
+  .btn--primary:hover {
+    background: var(--btn-primary-bg-hover);
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+  }
+  .btn--primary:active {
+    transform: scale(0.96);
+  }
+
+  .btn--ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--btn-h);
+    padding: var(--btn-pad);
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: var(--font-weight-medium);
+    box-shadow: inset 0 0 0 1.5px var(--g-950);
+    transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease);
+  }
+  .btn--ghost:hover {
+    background: var(--g-100);
+    transform: translateY(-2px);
+  }
+  .btn--ghost:active {
+    transform: scale(0.96);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--r-pill);
+    padding: 4px 12px;
+    font-size: 11.5px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .pill--done {
+    background: var(--success-bg);
+    color: var(--success);
+  }
+  .pill--progress {
+    background: var(--amber-bg);
+    color: var(--amber);
+  }
+  .pill--pending,
+  .pill--late,
+  .pill--danger {
+    background: var(--rose-bg);
+    color: var(--rose);
+  }
+
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--panel);
+    border-radius: var(--r-pill);
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+  .seg > * {
+    border-radius: var(--r-pill);
+    padding: 8px 18px;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted);
+    transition: all var(--dur-2) var(--ease);
+  }
+  .seg > [data-active="true"],
+  .seg > .seg--active {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: var(--card);
+    border-radius: var(--r-pill);
+    min-height: var(--input-h);
+    padding: 0 18px;
+    box-shadow: var(--shadow);
+  }
+  .search input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: none;
+    font-size: var(--text-base);
+    color: var(--ink);
+  }
+  .search input::placeholder {
+    color: var(--faint);
+  }
+  .search kbd {
+    font-family: var(--font);
+    font-size: var(--text-xs);
+    color: var(--faint);
+    background: var(--panel);
+    border-radius: 6px;
+    padding: 2px 6px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: var(--font-weight-regular);
+    border-radius: 0 var(--r-input) var(--r-input) 0;
+    padding: 10px 16px 10px 14px;
+    position: relative;
+    transition: color var(--dur-2) var(--ease), background var(--dur-2) var(--ease);
+  }
+  .nav-link svg {
+    width: 22px;
+    height: 22px;
+  }
+  .nav-link[data-active="true"],
+  .nav-link--active {
+    color: var(--ink);
+    font-weight: var(--font-weight-semibold);
+  }
+  .nav-link[data-active="true"] svg,
+  .nav-link--active svg {
+    color: var(--g-700);
+  }
+  .nav-link[data-active="true"]::before,
+  .nav-link--active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 5px;
+    border-radius: var(--r-pill);
+    background: var(--g-700);
+  }
+  /* Collapsed icon rail: buttons are 44px squares — drop the left
+     indicator so the active tint stays centered and unclipped. */
+  [data-collapsible="icon"] .nav-link[data-active="true"]::before,
+  [data-collapsible="icon"] .nav-link--active::before {
+    display: none;
+  }
+
+  .label {
+    font-size: 12px;
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .board-title {
+    font-size: var(--text-title);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-title);
+    line-height: var(--leading-tight);
+  }
+  .card-title {
+    font-size: var(--text-card);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-card);
+    line-height: var(--leading-tight);
+  }
+  .hero-num {
+    font-size: var(--text-hero-num);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-num);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field {
+    background: var(--input-bg);
+    border-radius: var(--r-input);
+    min-height: var(--input-h);
+    border: 1px solid transparent;
+  }
+  .field:focus-within {
+    border-color: var(--g-600);
+  }
+
+  .task {
+    background: var(--card);
+    border-radius: var(--r-task);
+    box-shadow: var(--shadow);
+  }
+
+  .avatar {
+    border-radius: var(--r-round);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Pastel avatar backgrounds: the one allowed one-off hex exception. */
+  .avatar--1 { background: #ffe8d6; color: #7c2e10; }
+  .avatar--2 { background: #e3f2e9; color: #0d3a23; }
+  .avatar--3 { background: #e6eefc; color: #0f2a5c; }
+  .avatar--4 { background: #f0e9fb; color: #331653; }
+  .avatar--5 { background: #fdf3e2; color: #7a5200; }
+
+  .deep {
+    background: var(--deep);
+    color: var(--on-dark);
+  }
+  .deep .label,
+  .deep .card-title {
+    color: var(--on-dark-faint);
+  }
+
+  /* App frame: 1680 max, 252 + 1fr grid, 14px gap/padding. */
+  .shell {
+    max-width: var(--max-w);
+    margin-inline: auto;
+    padding: var(--gap-app);
+  }
+  .app-grid {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    gap: var(--gap-app);
+  }
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: var(--gap);
+  }
+
+  .icon-btn {
+    width: var(--icon-btn);
+    height: var(--icon-btn);
+    border-radius: var(--r-round);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    transition: transform var(--dur-1) var(--ease), filter var(--dur-2) var(--ease);
+  }
+  .icon-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+  }
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+}
+
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Springy tap feedback kept on the Fernly ease curve. */
+  .btn-press {
+    transition-property: transform, background-color, border-color, color, fill, stroke, box-shadow, filter;
+    transition-duration: var(--dur-2);
+    transition-timing-function: var(--ease);
+  }
+  .btn-press:active {
+    transform: scale(0.96);
+  }
+
+  @keyframes ryde-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .animate-ryde-float {
+    animation: ryde-float 5s ease-in-out infinite;
+  }
+
+  @keyframes ryde-step {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-ryde-step {
+    animation: ryde-step 0.35s var(--ease) both;
+  }
+
+  @keyframes ryde-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-ryde-rise {
+    animation: ryde-rise 0.55s var(--ease) both;
+  }
+
+  .animate-delay-75 { animation-delay: 75ms; }
+  .animate-delay-150 { animation-delay: 150ms; }
+  .animate-delay-225 { animation-delay: 225ms; }
+  .animate-delay-300 { animation-delay: 300ms; }
+
+  @keyframes ryde-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+  .animate-ryde-shake {
+    animation: ryde-shake 0.3s ease both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ryde-float,
+  .animate-ryde-step,
+  .animate-ryde-rise,
+  .animate-ryde-shake {
+    animation: none;
+  }
+  .btn-press,
+  .btn--primary,
+  .btn--ghost,
+  .icon-btn {
+    transition: none;
+  }
+  .btn-press:active,
+  .btn--primary:active,
+  .btn--ghost:active,
+  .icon-btn:active {
+    transform: none;
+  }
+}
+
+/* Lenis smooth-scroll: scoped to the landing page instance only. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
+/* Slim desktop scrollbars tinted to the green system. */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hatch) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--hatch) 55%, transparent);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--hatch);
+    background-clip: content-box;
+  }
+}
+
+/* ---------- responsive shell per direction ---------- */
+@media (max-width: 1360px) {
+  :root {
+    --sidebar-w: 224px;
+  }
+}
+@media (max-width: 1180px) {
+  .bento {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 1024px) {
+  .app-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+  .search kbd {
+    display: none;
+  }
+}
