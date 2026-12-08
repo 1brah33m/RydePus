@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   CampusLocation,
@@ -13,6 +13,15 @@ import type {
 import { groupService } from '../services/groupService'
 import { tripService } from '../services/tripService'
 import { paymentService } from '../services/paymentService'
+import {
+  confirmThenRevalidate,
+  createPollLoop,
+  createSingleFlight,
+  createRevalidator,
+  mergeById,
+  removeById,
+} from '../utils/refreshCoordinator'
+import type { Revalidator } from '../utils/refreshCoordinator'
 import { GROUP_SEATS, perSeatFare } from '../config/pricing'
 import { decideDispatch } from '../utils/dispatch'
 import { useAuth } from './AuthContext'
@@ -201,37 +210,105 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /* ------------------------------------------------------------------ */
   /* Refresh from the API                                                */
+  /*                                                                     */
+  /* Phase 1: single-flight + generation-guarded + visibility-aware.     */
+  /* - Concurrent refresh() calls reuse one promise (no duplicate GET    */
+  /*   triplets when a poll tick lands mid-mutation).                    */
+  /* - Mutations bump the generation after applying the authoritative    */
+  /*   POST response, so a stale poll that resolves later discards       */
+  /*   instead of overwriting confirmed state.                           */
+  /* - Polling runs on a fixed 15s cadence via chained setTimeout (never */
+  /*   overlapping), pauses while the tab is hidden, and revalidates on  */
+  /*   return to visible.                                                */
   /* ------------------------------------------------------------------ */
 
-  const refresh = useCallback(async () => {
-    const [groups, trips, payments] = await Promise.all([
-      groupService.getGroups(currentMemberId),
-      tripService.getTrips(),
-      paymentService.getPayments(),
-    ])
+  const flightRef = useRef(createSingleFlight())
+  const memberIdRef = useRef<string | undefined>(undefined)
 
-    // Safety net: a group of mine that is full (4/4, or bought out) but has no
-    // ride request yet — e.g. whoever closed the last seat went offline.
-    const undispatched = groups.filter(
-      (g) => g.isDispatchable && g.members.some((m) => m.isCurrentUser),
-    )
-    const dispatched = await Promise.all(undispatched.map((g) => dispatchGroup(g, trips)))
-    const finalTrips = dispatched.some(Boolean) ? await tripService.getTrips() : trips
+  const refresh = useCallback(() => {
+    const flight = flightRef.current
+    // Identity switch (logout / account change) while a refresh is running:
+    // start fresh instead of reusing the previous identity's promise.
+    if (flight.pending && memberIdRef.current !== currentMemberId) {
+      flight.reset()
+    }
+    memberIdRef.current = currentMemberId
+    return flight.run(async (captured) => {
+      const [groups, trips, payments] = await Promise.all([
+        groupService.getGroups(currentMemberId),
+        tripService.getTrips(),
+        paymentService.getPayments(),
+      ])
 
-    const decorated = groups.map((g) => decorateGroup(g, finalTrips.find((t) => t.groupId === g.id)))
+      // A confirmed mutation landed while this refresh was in flight; its
+      // local patch is newer than this response, so discard instead of
+      // overwriting (stale-response protection).
+      if (!flight.isCurrent(captured)) return
 
-    setState((prev) => {
-      const prevSelection = { activeGroupId: prev.activeGroupId, activeTripId: prev.activeTripId }
-      const next = deriveSelection(decorated, finalTrips, prevSelection, currentMemberId)
-      writeActiveRaw(next.activeGroupId, next.activeTripId)
-      return { groups: decorated, trips: finalTrips, payments, ...next }
+      // Safety net: a group of mine that is full (4/4, or bought out) but has no
+      // ride request yet — e.g. whoever closed the last seat went offline.
+      const undispatched = groups.filter(
+        (g) => g.isDispatchable && g.members.some((m) => m.isCurrentUser),
+      )
+      const dispatched = await Promise.all(undispatched.map((g) => dispatchGroup(g, trips)))
+      if (!flight.isCurrent(captured)) return
+      const finalTrips = dispatched.some(Boolean) ? await tripService.getTrips() : trips
+      if (!flight.isCurrent(captured)) return
+
+      const decorated = groups.map((g) => decorateGroup(g, finalTrips.find((t) => t.groupId === g.id)))
+
+      setState((prev) => {
+        const prevSelection = { activeGroupId: prev.activeGroupId, activeTripId: prev.activeTripId }
+        const next = deriveSelection(decorated, finalTrips, prevSelection, currentMemberId)
+        writeActiveRaw(next.activeGroupId, next.activeTripId)
+        return { groups: decorated, trips: finalTrips, payments, ...next }
+      })
     })
   }, [currentMemberId, dispatchGroup])
 
+  const refreshRef = useRef(refresh)
+  useEffect(() => {
+    refreshRef.current = refresh
+  }, [refresh])
+
+  // Whether this provider instance is still the live session. Read by the
+  // revalidator (and reconciliation) so a follow-up scheduled before logout
+  // never fetches or applies after it.
+  const activeRef = useRef(authenticated)
+  useEffect(() => {
+    activeRef.current = authenticated
+  }, [authenticated])
+
+  /**
+   * Generation-aware background revalidation (Phase 1.1). If a mutation
+   * confirms while an older refresh is in flight, the stale refresh discards
+   * and exactly one follow-up runs after it settles. Concurrent requests
+   * coalesce; follow-ups chain only on real new requests (no loops).
+   *
+   * Created lazily on first use (post-render) so no ref is read during render.
+   */
+  const revalidatorRef = useRef<Revalidator | null>(null)
+  const getRevalidator = useCallback((): Revalidator => {
+    if (revalidatorRef.current === null) {
+      revalidatorRef.current = createRevalidator(
+        () => refreshRef.current(),
+        () => flightRef.current,
+        { isActive: () => activeRef.current },
+      )
+    }
+    return revalidatorRef.current
+  }, [])
+
+  /** Detached revalidation entry point for all mutations. Never blocks. */
+  const requestRevalidation = useCallback((): void => {
+    getRevalidator().request()
+  }, [getRevalidator])
+
   useEffect(() => {
     if (!authenticated) {
-      // Reset on sign-out, derived from `authenticated` so a logout does not
-      // schedule a second render pass.
+      // Invalidate any in-flight refresh so it cannot leak state across
+      // logout / account switches / role changes, then clear locally.
+      flightRef.current.reset()
       const frame = requestAnimationFrame(() => {
         setState(EMPTY_STATE)
         writeActiveRaw(null, null)
@@ -243,14 +320,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void refresh().catch(() => {
       if (!cancelled) setState(EMPTY_STATE)
     })
-    const timer = setInterval(() => {
-      void refresh().catch(() => {
-        // transient network issues are fine; the next tick retries
-      })
-    }, 15_000)
+    // Fixed 15s cadence (freshness requirement unchanged); chained timeout
+    // prevents overlapping cycles and pauses while the tab is hidden.
+    const loop = createPollLoop(() => refresh(),
+      {
+        intervalMs: 15_000,
+        isHidden: () => typeof document !== 'undefined' && document.hidden,
+      },
+    )
+    loop.start()
+    const handleVisible = (): void => {
+      if (typeof document !== 'undefined' && !document.hidden && !cancelled) {
+        void refresh().catch(() => {
+          // transient network issues are fine; the next tick retries
+        })
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisible)
     return () => {
       cancelled = true
-      clearInterval(timer)
+      loop.stop()
+      document.removeEventListener('visibilitychange', handleVisible)
     }
   }, [authenticated, refresh])
 
@@ -271,6 +361,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
    * group, adds the creator and buys their extra seats atomically. That keeps
    * "I am paying for N seats" true without a follow-up partial buyout, which a
    * stricter server would reject as "must cover all remaining seats".
+   *
+   * Phase 1: resolves after the server confirms (POST response applied to
+   * local state), then revalidates in the background without blocking the
+   * button. A background failure never fails this confirmed creation.
    */
   const createGroup = useCallback(
     async (pickup: CampusLocation, destination: CampusLocation, seats = 1): Promise<Group> => {
@@ -283,12 +377,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       const wanted = Math.max(1, Math.min(GROUP_SEATS, Math.trunc(seats)))
-      const group = await groupService.createGroup({ pickup, destination, seats: wanted }, currentMemberId)
-      writeActiveRaw(group.id, null)
-      await refresh()
-      return group
+      return confirmThenRevalidate({
+        mutate: () => groupService.createGroup({ pickup, destination, seats: wanted }, currentMemberId),
+        onConfirmed: (group) => {
+          flightRef.current.bump()
+          setState((prev) => {
+            const decorated = decorateGroup(group, prev.trips.find((t) => t.groupId === group.id))
+            const groups = mergeById(prev.groups, decorated)
+            const next = deriveSelection(
+              groups,
+              prev.trips,
+              { activeGroupId: group.id, activeTripId: prev.activeTripId },
+              currentMemberId,
+            )
+            writeActiveRaw(next.activeGroupId, next.activeTripId)
+            return { ...prev, groups, ...next }
+          })
+        },
+        revalidate: requestRevalidation,
+      })
     },
-    [requireStudent, state.activeGroupId, state.groups, currentMemberId, refresh],
+    [requireStudent, state.activeGroupId, state.groups, currentMemberId, requestRevalidation],
   )
 
   const joinGroup = useCallback(
@@ -300,35 +409,84 @@ export function AppProvider({ children }: { children: ReactNode }) {
           `You are already part of an active group (${active?.code ?? 'open'}). You must leave your current group before joining a new one.`,
         )
       }
-      const group = await groupService.joinGroup(groupId, currentMemberId, seats)
-      // The group may have just filled up with this join, in which case the
-      // ride request goes out right away.
-      if (group.isDispatchable) {
-        await dispatchGroup(group, state.trips)
-      }
-      writeActiveRaw(group.id, null)
-      await refresh()
+      const { group } = await confirmThenRevalidate({
+        mutate: async () => {
+          const joined = await groupService.joinGroup(groupId, currentMemberId, seats)
+          // The group may have just filled up with this join, in which case
+          // the ride request goes out right away (server-confirmed before we
+          // resolve).
+          const trip = joined.isDispatchable ? await dispatchGroup(joined, state.trips) : null
+          return { group: joined, trip }
+        },
+        onConfirmed: ({ group, trip }) => {
+          flightRef.current.bump()
+          setState((prev) => {
+            const decorated = decorateGroup(group, trip ?? prev.trips.find((t) => t.groupId === group.id))
+            const groups = mergeById(prev.groups, decorated)
+            const trips = trip ? mergeById(prev.trips, trip) : prev.trips
+            const next = deriveSelection(
+              groups,
+              trips,
+              { activeGroupId: group.id, activeTripId: prev.activeTripId },
+              currentMemberId,
+            )
+            writeActiveRaw(next.activeGroupId, next.activeTripId)
+            return { ...prev, groups, trips, ...next }
+          })
+        },
+        revalidate: requestRevalidation,
+      })
       return group
     },
-    [requireStudent, state.activeGroupId, state.groups, state.trips, currentMemberId, refresh, dispatchGroup],
+    [requireStudent, state.activeGroupId, state.groups, state.trips, currentMemberId, requestRevalidation, dispatchGroup],
   )
 
   const cancelGroup = useCallback(
     async (groupId: string): Promise<void> => {
-      await groupService.cancelGroup(groupId)
-      writeActiveRaw(null, null)
-      await refresh()
+      await confirmThenRevalidate({
+        mutate: () => groupService.cancelGroup(groupId),
+        onConfirmed: () => {
+          flightRef.current.bump()
+          setState((prev) => {
+            const groups = removeById(prev.groups, groupId)
+            const next = deriveSelection(
+              groups,
+              prev.trips,
+              { activeGroupId: null, activeTripId: prev.activeTripId },
+              currentMemberId,
+            )
+            writeActiveRaw(next.activeGroupId, next.activeTripId)
+            return { ...prev, groups, ...next }
+          })
+        },
+        revalidate: requestRevalidation,
+      })
     },
-    [refresh],
+    [requestRevalidation, currentMemberId],
   )
 
   const leaveGroup = useCallback(
     async (groupId: string): Promise<void> => {
-      await groupService.leaveGroup(groupId)
-      writeActiveRaw(null, null)
-      await refresh()
+      await confirmThenRevalidate({
+        mutate: () => groupService.leaveGroup(groupId),
+        onConfirmed: () => {
+          flightRef.current.bump()
+          setState((prev) => {
+            const groups = removeById(prev.groups, groupId)
+            const next = deriveSelection(
+              groups,
+              prev.trips,
+              { activeGroupId: null, activeTripId: prev.activeTripId },
+              currentMemberId,
+            )
+            writeActiveRaw(next.activeGroupId, next.activeTripId)
+            return { ...prev, groups, ...next }
+          })
+        },
+        revalidate: requestRevalidation,
+      })
     },
-    [refresh],
+    [requestRevalidation, currentMemberId],
   )
 
   /**
@@ -366,35 +524,89 @@ export function AppProvider({ children }: { children: ReactNode }) {
         group.farePerSeat > 0 ? group.farePerSeat : perSeatFare(group.pickup.id, group.destination.id)
       const chargedSeats = wanted + (group.ownSeatPaid ? 0 : 1)
       const amount = perSeat * chargedSeats
-      await groupService.buyOutSeats(group.id, wanted, amount, idempotencyKey)
-
-      const updated = await groupService.getGroups(currentMemberId)
-      const fresh = updated.find((g) => g.id === groupId)
-      if (fresh?.isDispatchable) {
-        await dispatchGroup(fresh, state.trips)
-      }
-      await refresh()
+      // Phase 1: the button releases after the buyout POST plus one targeted,
+      // related GET for this group's authoritative seat counts — not after a
+      // full groups+trips+payments refresh (which continues in background).
+      // The targeted GET is required for booking consistency: only the server
+      // knows the post-buyout dispatchable state.
+      await confirmThenRevalidate({
+        mutate: async () => {
+          await groupService.buyOutSeats(group.id, wanted, amount, idempotencyKey)
+          const updated = await groupService.getGroups(currentMemberId)
+          const freshGroup = updated.find((g) => g.id === groupId) ?? null
+          const trip =
+            freshGroup?.isDispatchable ? await dispatchGroup(freshGroup, state.trips) : null
+          return { fresh: freshGroup, trip }
+        },
+        onConfirmed: ({ fresh: freshGroup, trip }) => {
+          flightRef.current.bump()
+          setState((prev) => {
+            const groups =
+              freshGroup == null
+                ? prev.groups
+                : mergeById(
+                    prev.groups,
+                    decorateGroup(freshGroup, trip ?? prev.trips.find((t) => t.groupId === groupId)),
+                  )
+            const trips = trip ? mergeById(prev.trips, trip) : prev.trips
+            const next = deriveSelection(
+              groups,
+              trips,
+              { activeGroupId: groupId, activeTripId: prev.activeTripId },
+              currentMemberId,
+            )
+            writeActiveRaw(next.activeGroupId, next.activeTripId)
+            return { ...prev, groups, trips, ...next }
+          })
+        },
+        revalidate: requestRevalidation,
+      })
       return amount
     },
-    [requireStudent, state.groups, state.trips, currentMemberId, refresh, dispatchGroup],
+    [requireStudent, state.groups, state.trips, currentMemberId, requestRevalidation, dispatchGroup],
   )
 
   const cancelTrip = useCallback(
     async (tripId: string): Promise<Trip> => {
-      const trip = await tripService.cancelTrip(tripId)
-      writeActiveRaw(null, null)
-      await refresh()
-      return trip
+      return confirmThenRevalidate({
+        mutate: () => tripService.cancelTrip(tripId),
+        onConfirmed: (trip) => {
+          flightRef.current.bump()
+          setState((prev) => {
+            const trips = mergeById(prev.trips, trip)
+            const next = deriveSelection(
+              prev.groups,
+              trips,
+              { activeGroupId: null, activeTripId: prev.activeTripId },
+              currentMemberId,
+            )
+            writeActiveRaw(next.activeGroupId, next.activeTripId)
+            return { ...prev, trips, ...next }
+          })
+        },
+        revalidate: requestRevalidation,
+      })
     },
-    [refresh],
+    [requestRevalidation, currentMemberId],
   )
 
   const submitRating = useCallback(
     async (tripId: string, rating: number, comment?: string): Promise<void> => {
-      await tripService.submitRating(tripId, rating, comment)
-      await refresh()
+      await confirmThenRevalidate({
+        mutate: () => tripService.submitRating(tripId, rating, comment),
+        onConfirmed: () => {
+          flightRef.current.bump()
+          setState((prev) => ({
+            ...prev,
+            trips: prev.trips.map((t) =>
+              t.id === tripId ? { ...t, rating, comment: comment ?? t.comment } : t,
+            ),
+          }))
+        },
+        revalidate: requestRevalidation,
+      })
     },
-    [refresh],
+    [requestRevalidation],
   )
 
   /**
@@ -417,22 +629,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [state.trips, state.payments],
   )
 
+  /**
+   * GET-only payment reconciliation for the response-loss window: the POST may
+   * have committed server-side while its response never arrived. Fetching the
+   * authoritative list (never re-POSTing) surfaces a committed payment without
+   * any duplicate risk. Bumps the generation so an older in-flight refresh
+   * cannot overwrite the reconciled list, then requests a follow-up refresh
+   * through the revalidator (coalesced, auth-guarded).
+   */
+  const reconcilePayments = useCallback(async (): Promise<void> => {
+    const payments = await paymentService.getPayments()
+    if (!activeRef.current) return
+    flightRef.current.bump()
+    setState((prev) => ({ ...prev, payments }))
+    getRevalidator().request()
+  }, [getRevalidator])
+
   const payForTrip = useCallback(
     async (tripId: string, method: PaymentMethod): Promise<Payment> => {
       const trip = state.trips.find((t) => t.id === tripId)
       if (!trip) throw new Error('We could not find this trip.')
       const seats = myTripSeats(tripId)
       if (seats < 1) throw new Error('You are not a passenger on this ride.')
-      const payment = await paymentService.processPayment({
-        tripId,
-        amount: trip.fare * seats,
-        seats,
-        method,
-      })
-      await refresh()
-      return payment
+      // Phase 1: the "I've paid" button releases as soon as the server
+      // confirms the payment (201 + authoritative record applied locally).
+      // The full groups+trips+payments refresh continues in the background;
+      // its failure never marks this confirmed payment as failed.
+      try {
+        return await confirmThenRevalidate({
+          mutate: () =>
+            paymentService.processPayment({
+              tripId,
+              amount: trip.fare * seats,
+              seats,
+              method,
+            }),
+          onConfirmed: (payment) => {
+            flightRef.current.bump()
+            setState((prev) => ({ ...prev, payments: mergeById(prev.payments, payment) }))
+          },
+          revalidate: requestRevalidation,
+        })
+      } catch (err) {
+        // The POST may have committed server-side while its response was lost
+        // (timeout, dropped connection). Reconcile with a safe GET-only fetch
+        // — never a re-POST, which could duplicate the charge record — so a
+        // committed payment surfaces instead of vanishing. The original error
+        // still propagates: success is never reported without confirmation.
+        void reconcilePayments().catch(() => {
+          // Reconciliation itself is best-effort; the next poll retries.
+        })
+        throw err
+      }
     },
-    [state.trips, refresh, myTripSeats],
+    [state.trips, requestRevalidation, myTripSeats, reconcilePayments],
   )
 
   const settleActivity = useCallback(() => {

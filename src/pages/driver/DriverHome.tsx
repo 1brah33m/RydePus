@@ -16,6 +16,7 @@ export function DriverHome() {
     profile,
     online,
     requests,
+    availableError,
     activeTrip,
     busy,
     completedTotal,
@@ -78,6 +79,14 @@ export function DriverHome() {
           </div>
           <OnlineToggle online={online} onToggle={() => void handleToggle()} />
         </header>
+
+        {/* Stale queue indicator: genuine refresh failures keep last-known
+            requests on screen instead of silently emptying the queue. */}
+        {online && availableError && (
+          <Alert tone="info">
+            Couldn’t refresh ride requests — showing the last update. We’ll retry automatically.
+          </Alert>
+        )}
 
         {/* Stats */}
         <section aria-label="Driver stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

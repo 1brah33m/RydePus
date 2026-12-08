@@ -1,4 +1,4 @@
-﻿import { Routes, Route, Navigate } from 'react-router-dom'
+﻿import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth } from './context/AuthContext'
 import { AppShell } from './components/navigation/AppShell'
@@ -123,10 +123,19 @@ export default function App() {
       <Route path="/trips/:tripId" element={<Protected><TripDetail /></Protected>} />
       <Route path="/profile" element={<Protected><Profile /></Protected>} />
       <Route path="/wallet" element={<Protected><WalletPage /></Protected>} />
-      <Route path="/driver" element={<DriverProtected><DriverHome /></DriverProtected>} />
-      <Route path="/driver/requests" element={<DriverProtected><DriverRequests /></DriverProtected>} />
-      <Route path="/driver/earnings" element={<DriverProtected><DriverEarnings /></DriverProtected>} />
-      <Route path="/driver/profile" element={<DriverProtected><DriverProfile /></DriverProtected>} />
+      {/*
+        Single DriverRideProvider for all /driver/* routes (Phase 1.2): the
+        provider mounts once, so navigating Home <-> Requests <-> Earnings <->
+        Profile no longer remounts it or restarts every fetch. Auth guards,
+        role checks and logout cleanup live in DriverProtected + the provider
+        effect and are unchanged.
+      */}
+      <Route path="/driver" element={<DriverProtected><Outlet /></DriverProtected>}>
+        <Route index element={<DriverHome />} />
+        <Route path="requests" element={<DriverRequests />} />
+        <Route path="earnings" element={<DriverEarnings />} />
+        <Route path="profile" element={<DriverProfile />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
