@@ -41,6 +41,7 @@ export function GroupStatus() {
   const [blockWarning, setBlockWarning] = useState<string | null>(null)
   const [seatPickerOpen, setSeatPickerOpen] = useState(false)
   const [pendingJoinSeats, setPendingJoinSeats] = useState(1)
+  const [neededSeats, setNeededSeats] = useState(1)
   const [leaveBlocked, setLeaveBlocked] = useState(false)
   const [leaveError, setLeaveError] = useState<string | null>(null)
   const [dismissedNoticeFor, setDismissedNoticeFor] = useState<string | null>(null)
@@ -170,18 +171,25 @@ export function GroupStatus() {
   }
 
   /** Join button: blocked members go to the switch-group flow, otherwise the
-   * joiner explicitly picks how many seats to pay for — never auto-assigned. */
+   * joiner explicitly picks how many seats to pay for — never auto-assigned.
+   * When fewer seats remain than needed, block with a clear error. */
   const handleJoinClick = () => {
     // Already in a different group: offer to view it or leave it first,
     // instead of firing a request that the server must reject.
     if (activeGroup && activeGroup.id !== group.id) {
-      setPendingJoinSeats(1)
+      setPendingJoinSeats(neededSeats)
       setBlockedOpen(true)
       return
     }
     setJoinError(null)
+    if (waiting < neededSeats) {
+      setJoinError(
+        `You need ${neededSeats} seat${neededSeats === 1 ? '' : 's'} but this group has only ${waiting} empty seat${waiting === 1 ? '' : 's'} left.`,
+      )
+      return
+    }
     if (waiting > 1) {
-      setPendingJoinSeats(1)
+      setPendingJoinSeats(neededSeats)
       setSeatPickerOpen(true)
       return
     }
@@ -219,6 +227,7 @@ export function GroupStatus() {
       // After leaving, the joiner still picks their own seat count — never
       // inherit anything automatically.
       if (waiting > 1) {
+        setPendingJoinSeats(neededSeats)
         setSeatPickerOpen(true)
         return
       }
@@ -412,9 +421,44 @@ export function GroupStatus() {
                 </div>
               </Alert>
             )}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Seats you need">
+              <span className="text-sm font-semibold text-muted-foreground">Seats you need:</span>
+              {[1, 2, 3, 4].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setNeededSeats(n)}
+                  aria-pressed={neededSeats === n}
+                  aria-label={`${n} seat${n === 1 ? '' : 's'}`}
+                  className={
+                    neededSeats === n
+                      ? 'flex size-9 items-center justify-center rounded-xl border border-primary bg-primary text-sm font-bold text-primary-foreground'
+                      : 'flex size-9 items-center justify-center rounded-xl border border-border bg-card text-sm font-bold text-foreground hover:bg-accent hover:text-accent-foreground'
+                  }
+                >
+                  {n}
+                </button>
+              ))}
+              <span className="text-xs text-muted-foreground">
+                {neededSeats === 1 ? 'Just me' : `Me + ${neededSeats - 1} other${neededSeats === 2 ? '' : 's'}`}
+              </span>
+            </div>
             <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <Button size="lg" fullWidth loading={joining} onClick={handleJoinClick}>
-                Join pool — {formatCurrency(perSeat)} a seat
+              <Button
+                size="lg"
+                fullWidth
+                loading={joining}
+                disabled={waiting < neededSeats}
+                title={
+                  waiting < neededSeats
+                    ? `You need ${neededSeats} seats but only ${waiting} ${waiting === 1 ? 'is' : 'are'} left`
+                    : undefined
+                }
+                onClick={handleJoinClick}
+              >
+                {waiting < neededSeats
+                  ? `Need ${neededSeats} · only ${waiting} left`
+                  : `Join pool — ${formatCurrency(perSeat)} a seat`}
               </Button>
               <Button size="lg" variant="outline" onClick={() => navigate('/home')}>
                 Back to Home
@@ -424,7 +468,7 @@ export function GroupStatus() {
               open={seatPickerOpen}
               max={waiting}
               perSeat={perSeat}
-              initial={1}
+              initial={neededSeats}
               joining={joining}
               onClose={() => setSeatPickerOpen(false)}
               onConfirm={(seats) => {

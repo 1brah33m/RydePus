@@ -10,15 +10,19 @@ interface GroupCardProps {
   group: Group
   onJoin?: () => void
   joining?: boolean
+  /** Seats the joiner needs (own + others). Join is disabled when fewer remain. */
+  neededSeats?: number
 }
 
-export function GroupCard({ group, onJoin, joining = false }: GroupCardProps) {
+export function GroupCard({ group, onJoin, joining = false, neededSeats = 1 }: GroupCardProps) {
   const occupied = group.seatsFilled
   const waiting = group.maxSize - occupied
   // Members must see a way back into their own group, not a Join button the
   // server would reject with "already joined".
   const isMember = group.members.some((m) => m.isCurrentUser)
-  const joinable = !isMember && group.status === 'WAITING' && waiting > 0
+  const hasRoomForNeeded = waiting >= neededSeats
+  const joinable = !isMember && group.status === 'WAITING' && waiting > 0 && hasRoomForNeeded
+  const showShortBy = !isMember && group.status === 'WAITING' && waiting > 0 && !hasRoomForNeeded
 
   return (
     <Card className="p-4">
@@ -59,6 +63,15 @@ export function GroupCard({ group, onJoin, joining = false }: GroupCardProps) {
         >
           {joining ? 'JOINING…' : 'JOIN GROUP'}
         </Button>
+      ) : showShortBy ? (
+        <p
+          role="note"
+          aria-label={`Not enough seats: you need ${neededSeats}, only ${waiting} left`}
+          title={`You need ${neededSeats} seats but only ${waiting} ${waiting === 1 ? 'is' : 'are'} left`}
+          className="mt-3.5 cursor-not-allowed rounded-xl bg-muted px-4 py-2.5 text-center text-sm font-semibold text-muted-foreground"
+        >
+          Need {neededSeats} · {waiting} left
+        </p>
       ) : (
         isMember && (
           <Button size="sm" fullWidth variant="outline" className="mt-3.5" to={`/groups/${group.id}`}>

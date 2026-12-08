@@ -70,11 +70,20 @@ export function useGroupJoin() {
   /**
    * Start joining a group: opens the seat picker when there is a real choice,
    * joins with 1 seat immediately when only one seat is open.
+   * If the joiner needs more seats than are empty, block with a clear error
+   * instead of auto-joining a smaller count.
    */
   const requestJoin = (groupId: string, max: number, perSeat: number, initial = 1) => {
     setJoinError(null)
     setLeaveError(null)
     const safeMax = Math.max(1, max)
+    const need = Number.isFinite(initial) ? Math.min(4, Math.max(1, Math.trunc(initial))) : 1
+    if (need > safeMax) {
+      setJoinError(
+        `You need ${need} seat${need === 1 ? '' : 's'} but this group has only ${safeMax} empty seat${safeMax === 1 ? '' : 's'} left.`,
+      )
+      return
+    }
     if (safeMax <= 1) {
       void doJoin(groupId, 1)
       return
