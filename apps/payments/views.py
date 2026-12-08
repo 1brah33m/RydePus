@@ -168,7 +168,7 @@ class PaymentListCreateView(APIView):
     permission_classes = [IsStudent]
 
     def get(self, request):
-        payments = Payment.objects.filter(payer=request.user).order_by("-created_at")
+        payments = Payment.objects.filter(payer=request.user).select_related("payer").order_by("-created_at")
         return Response(PaymentSerializer(payments, many=True).data)
 
     def post(self, request):
