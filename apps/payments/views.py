@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.response import Response
@@ -90,13 +91,12 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
             if not profile or not profile.has_payout_details:
                 raise serializers.ValidationError("This driver has not set up bank details yet. Pay with cash instead.")
 
-        if Payment.objects.filter(
-            trip=trip,
-            payer=user,
-            kind=Payment.Kind.TRIP,
-            status__in=[Payment.Status.PENDING, Payment.Status.SUCCESSFUL],
-        ).exists():
-            raise serializers.ValidationError("A payment already exists for this trip.")
+        # NOTE: no duplicate check here. Whether an active payment already
+        # exists is resolved idempotently in PaymentListCreateView.post, where
+        # an identical retry returns the existing record (200) and only a
+        # conflicting commitment is rejected (409). Rejecting here would turn
+        # every legitimate retry (e.g. after a dropped response) into an
+        # error before idempotency handling runs.
 
         # A seat commitment (buyout) reserves seats for the group but is not a
         # payment to the driver: the student still settles the full committed
@@ -117,6 +117,51 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
         )
 
 
+def _active_trip_payment(trip, user):
+    """The payer's active fare payment for a trip, if one exists.
+
+    FAILED rows are invisible here on purpose: a genuinely failed payment
+    must never block a legitimate retry.
+    """
+    return Payment.objects.filter(
+        trip=trip,
+        payer=user,
+        kind=Payment.Kind.TRIP,
+        status__in=[Payment.Status.PENDING, Payment.Status.SUCCESSFUL],
+    ).first()
+
+
+def _payment_matches(existing: Payment, validated_data: dict) -> bool:
+    """Whether validated request data describes the same commitment as ``existing``.
+
+    Decimal comparison is numeric, so ``250`` and ``250.00`` match. Currency
+    falls back to the model default exactly as creation does.
+    """
+    return (
+        existing.amount == validated_data.get("amount")
+        and existing.seats == validated_data.get("seats")
+        and existing.method == validated_data.get("method")
+        and existing.currency == (validated_data.get("currency") or "NGN")
+    )
+
+
+def _duplicate_payment_response(existing: Payment):
+    """409 body naming the conflicting active payment for reconciliation."""
+    return Response(
+        {
+            "error": {
+                "code": "DUPLICATE",
+                "message": (
+                    f"A payment of {existing.amount} {existing.currency} for "
+                    f"{existing.seats} seat(s) is already recorded for this trip "
+                    f"(payment {existing.id})."
+                ),
+            }
+        },
+        status=status.HTTP_409_CONFLICT,
+    )
+
+
 class PaymentListCreateView(APIView):
     """GET/POST /api/v1/payments/ - list and create payments for a student's own trips."""
 
@@ -127,10 +172,37 @@ class PaymentListCreateView(APIView):
         return Response(PaymentSerializer(payments, many=True).data)
 
     def post(self, request):
-        serializer = PaymentCreateSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-        payment = serializer.save()
-        return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
+        with transaction.atomic():
+            serializer = PaymentCreateSerializer(data=request.data, context={"request": request})
+            serializer.is_valid(raise_exception=True)
+            trip = serializer.validated_data["trip"]
+
+            existing = _active_trip_payment(trip, request.user)
+            if existing is not None:
+                # Authorized retry: identical parameters resolve to the same
+                # record (200) instead of an error; conflicting parameters
+                # are rejected (409) rather than recorded twice.
+                if _payment_matches(existing, serializer.validated_data):
+                    return Response(PaymentSerializer(existing).data, status=status.HTTP_200_OK)
+                return _duplicate_payment_response(existing)
+
+            try:
+                # Nested atomic confines a lost race to a savepoint so the
+                # outer transaction survives: exactly one of two simultaneous
+                # POSTs commits (partial unique backstop
+                # ``payment_unique_active_trip_payment``), the loser falls
+                # through to the winner below.
+                with transaction.atomic():
+                    payment = serializer.save()
+            except IntegrityError:
+                existing = _active_trip_payment(trip, request.user)
+                if existing is None:
+                    # Some other constraint fired: not ours to interpret.
+                    raise
+                if _payment_matches(existing, serializer.validated_data):
+                    return Response(PaymentSerializer(existing).data, status=status.HTTP_200_OK)
+                return _duplicate_payment_response(existing)
+            return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 
 
 class DriverCollectablePaymentListView(APIView):

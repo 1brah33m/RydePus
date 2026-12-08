@@ -1,5 +1,6 @@
 import pytest
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from apps.drivers.models import DriverProfile
 from apps.groups.models import Group, GroupMember
@@ -220,7 +221,8 @@ def test_collectable_list_shows_only_this_drivers_payments(driver_client, studen
 
 
 @pytest.mark.django_db
-def test_duplicate_payment_for_the_same_trip_is_rejected(student_user, student_client, driver_user):
+def test_identical_retry_returns_the_same_payment(student_user, student_client, driver_user):
+    """A legitimate retry (e.g. after a dropped response) resolves to the record, not an error."""
     trip = _assigned_trip(driver=driver_user, creator=student_user)
     payload = {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}
 
@@ -228,8 +230,167 @@ def test_duplicate_payment_for_the_same_trip_is_rejected(student_user, student_c
     second = student_client.post(PAYMENTS_URL, payload, format="json")
 
     assert first.status_code == status.HTTP_201_CREATED
-    assert second.status_code == status.HTTP_400_BAD_REQUEST
+    assert second.status_code == status.HTTP_200_OK
+    assert second.data["id"] == first.data["id"]
     assert Payment.objects.filter(trip=trip).count() == 1
+
+
+@pytest.mark.django_db
+def test_conflicting_retry_returns_409_without_a_second_record(student_user, student_client, driver_user):
+    """Same trip, different commitment: rejected (409), never recorded twice."""
+    trip = _assigned_trip(driver=driver_user, creator=student_user)
+    first = student_client.post(
+        PAYMENTS_URL,
+        {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"},
+        format="json",
+    )
+    assert first.status_code == status.HTTP_201_CREATED
+
+    conflict = student_client.post(
+        PAYMENTS_URL,
+        {"trip": trip.id, "amount": 500, "currency": "NGN", "method": "CASH", "seats": 2},
+        format="json",
+    )
+    assert conflict.status_code == status.HTTP_409_CONFLICT
+    assert conflict.data["error"]["code"] == "DUPLICATE"
+    assert Payment.objects.filter(trip=trip).count() == 1
+
+
+@pytest.mark.django_db
+def test_retry_after_completion_resolves_to_the_record(student_user, student_client, driver_user):
+    """Pay while the ride is active, lose the response, retry after completion: 200, same record."""
+    trip = _assigned_trip(driver=driver_user, creator=student_user, status=Trip.Status.IN_PROGRESS)
+    payload = {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}
+
+    first = student_client.post(PAYMENTS_URL, payload, format="json")
+    assert first.status_code == status.HTTP_201_CREATED
+
+    trip.status = Trip.Status.COMPLETED
+    trip.save(update_fields=["status", "updated_at"])
+
+    retry = student_client.post(PAYMENTS_URL, payload, format="json")
+    assert retry.status_code == status.HTTP_200_OK
+    assert retry.data["id"] == first.data["id"]
+    assert Payment.objects.filter(trip=trip).count() == 1
+
+
+@pytest.mark.django_db
+def test_failed_payment_does_not_block_a_retry(student_user, student_client, driver_user):
+    """FAILED rows are invisible to idempotency: a genuine failure allows a fresh payment."""
+    trip = _assigned_trip(driver=driver_user, creator=student_user)
+    Payment.objects.create(
+        trip=trip,
+        payer=student_user,
+        amount=250,
+        kind=Payment.Kind.TRIP,
+        method=Payment.Method.CASH,
+        status=Payment.Status.FAILED,
+    )
+    payload = {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}
+
+    response = student_client.post(PAYMENTS_URL, payload, format="json")
+    assert response.status_code == status.HTTP_201_CREATED
+    assert Payment.objects.filter(trip=trip, status=Payment.Status.SUCCESSFUL).count() == 1
+
+
+@pytest.mark.django_db
+def test_different_members_pay_independently_for_the_same_trip(student_user, student_client, driver_user):
+    """Idempotency is per (trip, payer): two members each hold their own record."""
+    creator = student_user
+    trip = _assigned_trip(driver=driver_user, creator=creator)
+    joiner = User.objects.create_user(
+        email="joiner-2@example.com",
+        password="StrongPass123!",
+        role=User.Role.STUDENT,
+    )
+    GroupMember.objects.create(group=trip.group, user=joiner)
+    joiner_client = APIClient()
+    joiner_client.force_authenticate(joiner)
+
+    mine = student_client.post(
+        PAYMENTS_URL, {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}, format="json"
+    )
+    theirs = joiner_client.post(
+        PAYMENTS_URL, {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}, format="json"
+    )
+    assert mine.status_code == status.HTTP_201_CREATED
+    assert theirs.status_code == status.HTTP_201_CREATED
+    assert mine.data["id"] != theirs.data["id"]
+    assert Payment.objects.filter(trip=trip, status=Payment.Status.SUCCESSFUL).count() == 2
+
+
+@pytest.mark.django_db
+def test_group_buyout_and_trip_payment_coexist(student_user, student_client, driver_user):
+    """Buyout commitments and the trip fare are different kinds: neither blocks the other."""
+    trip = _assigned_trip(driver=driver_user, creator=student_user)
+    other_group = Group.objects.create(
+        name="Buyout Only",
+        pickup_location="Hostel",
+        destination="Market",
+        capacity=4,
+        created_by=student_user,
+        **ROUTE,
+    )
+    buyout = student_client.post(
+        f"/api/v1/groups/{other_group.id}/buyout/",
+        {"seats": 1, "currency": "NGN"},
+        format="json",
+    )
+    assert buyout.status_code == status.HTTP_201_CREATED
+
+    fare = student_client.post(
+        PAYMENTS_URL, {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}, format="json"
+    )
+    assert fare.status_code == status.HTTP_201_CREATED
+    assert Payment.objects.filter(trip=trip, kind=Payment.Kind.TRIP).count() == 1
+
+
+@pytest.mark.django_db
+def test_database_rejects_duplicate_active_trip_payments(student_user, driver_user):
+    """The partial unique index is the race backstop, independent of view logic."""
+    from django.db import IntegrityError
+
+    trip = _assigned_trip(driver=driver_user, creator=student_user)
+    Payment.objects.create(
+        trip=trip,
+        payer=student_user,
+        amount=250,
+        kind=Payment.Kind.TRIP,
+        method=Payment.Method.CASH,
+        status=Payment.Status.SUCCESSFUL,
+    )
+    with pytest.raises(IntegrityError):
+        Payment.objects.create(
+            trip=trip,
+            payer=student_user,
+            amount=250,
+            kind=Payment.Kind.TRIP,
+            method=Payment.Method.CASH,
+            status=Payment.Status.SUCCESSFUL,
+        )
+
+
+@pytest.mark.django_db
+def test_retry_on_a_cancelled_trip_stays_rejected(student_user, student_client, driver_user):
+    """Cancelled trips accept no payments at all — retries follow the same rule, no new records."""
+    trip = _assigned_trip(driver=driver_user, creator=student_user)
+    payload = {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}
+    first = student_client.post(PAYMENTS_URL, payload, format="json")
+    assert first.status_code == status.HTTP_201_CREATED
+
+    trip.status = Trip.Status.CANCELLED
+    trip.save(update_fields=["status", "updated_at"])
+
+    retry = student_client.post(PAYMENTS_URL, payload, format="json")
+    assert retry.status_code == status.HTTP_400_BAD_REQUEST
+    assert Payment.objects.filter(trip=trip).count() == 1
+
+
+@pytest.mark.django_db
+def test_active_trip_payment_constraint_is_registered():
+    """The race backstop exists at the model layer (migration 0008)."""
+    names = [c.name for c in Payment._meta.constraints if hasattr(c, "name")]
+    assert "payment_unique_active_trip_payment" in names
 
 
 @pytest.mark.django_db

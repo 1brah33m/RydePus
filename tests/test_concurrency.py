@@ -19,10 +19,12 @@ from rest_framework.test import APIClient
 
 from apps.drivers.models import DriverProfile
 from apps.groups.models import Group
+from apps.payments.models import Payment
 from apps.trips.models import Trip
 
 TRIPS_URL = "/api/v1/trips/"
 GROUPS_URL = "/api/v1/groups/"
+PAYMENTS_URL = "/api/v1/payments/"
 
 SQLITE = "sqlite" in settings.DATABASES["default"]["ENGINE"]
 needs_row_locking = pytest.mark.skipif(
@@ -177,3 +179,86 @@ def test_duplicate_join_rejected(db, student_user):
     assert second.status_code == status.HTTP_400_BAD_REQUEST
 
     assert group.members.count() == 2  # creator + joiner, no duplicates
+
+
+def _payable_trip(student, driver, fare=250):
+    """A driver-assigned trip ready to be paid; created inside the test so
+    threaded transactional tests see committed rows on every connection."""
+    group = Group.objects.create(
+        name="Fare Race",
+        pickup_location="Gate",
+        destination="Market",
+        capacity=4,
+        created_by=student,
+    )
+    return Trip.objects.create(
+        group=group,
+        created_by=student,
+        driver=driver,
+        pickup_location="Gate",
+        destination="Market",
+        fare=fare,
+        status=Trip.Status.ACCEPTED,
+    )
+
+
+def _race_payment(user, trip_id, payload, results, barrier):
+    barrier.wait()
+    client = _client(user)
+    try:
+        response = client.post(PAYMENTS_URL, payload, format="json")
+        body = response.data if isinstance(response.data, dict) else {}
+        results.append((response.status_code, body.get("id")))
+    except Exception as exc:  # pragma: no cover - surfaced as a failure below
+        results.append(("ERROR", repr(exc)))
+
+
+def _run_payment_race(user, trip, payloads):
+    results: list = []
+    barrier = threading.Barrier(len(payloads))
+    threads = [
+        threading.Thread(target=_race_payment, args=(user, trip.id, payload, results, barrier)) for payload in payloads
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return results
+
+
+@needs_row_locking
+@pytest.mark.concurrency
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_identical_payments_create_exactly_one_record():
+    """Four simultaneous identical POSTs: one 201, three 200s to the same record."""
+    User = get_user_model()
+    student = User.objects.create_user(email="payer@example.com", password="StrongPass123!", role=User.Role.STUDENT)
+    driver = User.objects.create_user(email="driver-pay@example.com", password="StrongPass123!", role=User.Role.DRIVER)
+    trip = _payable_trip(student, driver)
+    payload = {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}
+
+    results = _run_payment_race(student, trip, [dict(payload) for _ in range(4)])
+
+    assert Payment.objects.filter(trip=trip, payer=student, kind=Payment.Kind.TRIP).count() == 1
+    assert sum(1 for code, _ in results if code == status.HTTP_201_CREATED) == 1
+    assert sum(1 for code, _ in results if code == status.HTTP_200_OK) == 3
+    assert len({payment_id for _, payment_id in results}) == 1
+
+
+@needs_row_locking
+@pytest.mark.concurrency
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_conflicting_payments_create_exactly_one_record():
+    """Same trip, different valid commitments racing: one wins, the rest get 409."""
+    User = get_user_model()
+    student = User.objects.create_user(email="payer2@example.com", password="StrongPass123!", role=User.Role.STUDENT)
+    driver = User.objects.create_user(email="driver-pay2@example.com", password="StrongPass123!", role=User.Role.DRIVER)
+    trip = _payable_trip(student, driver)
+    one_seat = {"trip": trip.id, "amount": 250, "currency": "NGN", "method": "CASH"}
+    two_seats = {"trip": trip.id, "amount": 500, "currency": "NGN", "method": "CASH", "seats": 2}
+
+    results = _run_payment_race(student, trip, [dict(one_seat), dict(two_seats), dict(one_seat), dict(two_seats)])
+
+    assert Payment.objects.filter(trip=trip, payer=student, kind=Payment.Kind.TRIP).count() == 1
+    assert sum(1 for code, _ in results if code == status.HTTP_201_CREATED) == 1
+    assert sum(1 for code, _ in results if code == status.HTTP_409_CONFLICT) == 3

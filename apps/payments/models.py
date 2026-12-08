@@ -89,6 +89,19 @@ class Payment(models.Model):
                 fields=("payer", "idempotency_key"),
                 name="payment_unique_payer_idempotency_key",
             ),
+            # One active fare payment per rider per trip. The check-then-insert
+            # in the create endpoint cannot serialize concurrent requests, so
+            # this partial index is the race backstop: exactly one of two
+            # simultaneous POSTs commits, the loser gets IntegrityError and is
+            # reconciled to the winner (200 identical / 409 conflicting).
+            # FAILED is intentionally excluded so a genuinely failed payment
+            # never blocks a legitimate retry. GROUP_BUYOUT rows are excluded:
+            # top-ups are legitimate and carry their own idempotency keys.
+            models.UniqueConstraint(
+                condition=models.Q(kind="TRIP", status__in=["PENDING", "SUCCESSFUL"]),
+                fields=("trip", "payer"),
+                name="payment_unique_active_trip_payment",
+            ),
             models.CheckConstraint(condition=models.Q(amount__gt=0), name="payment_amount_positive"),
             models.CheckConstraint(condition=models.Q(seats__gte=1), name="payment_seats_positive"),
             models.CheckConstraint(

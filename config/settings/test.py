@@ -1,18 +1,38 @@
 """Test settings used by pytest (see ``pytest.ini``).
 
-Tests run against an in-memory SQLite database and Celery is forced into
-eager mode so no external services are required.
+Default: in-memory SQLite, Celery eager, no external services required.
+
+PostgreSQL opt-in: set ``TEST_USE_POSTGRES=1`` together with the standard
+``DATABASE_URL`` (or ``DATABASE_HOST``/``DATABASE_NAME``/...) variables to run
+the suite — including the ``concurrency``-marked row-locking tests — against an
+isolated PostgreSQL database. Opt-in is deliberately explicit so a developer's
+local ``.env`` can never reroute tests: without the flag, SQLite is always
+used. Django's test runner creates a separate ``test_<name>`` database and
+destroys it afterwards, so production data is never touched; CI uses dummy
+credentials (see ``.github/workflows/ci.yml``).
 """
 
+from .base import resolve_databases
 from .development import *  # noqa: F401, F403
 from .development import BASE_DIR, env
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": ":memory:",
+if env.bool("TEST_USE_POSTGRES", default=False):
+    _postgres_config = resolve_databases()
+    if _postgres_config is None:
+        from django.core.exceptions import ImproperlyConfigured
+
+        raise ImproperlyConfigured(
+            "TEST_USE_POSTGRES=1 requires a PostgreSQL database: set DATABASE_URL or "
+            "DATABASE_HOST/DATABASE_NAME/DATABASE_USER/DATABASE_PASSWORD."
+        )
+    DATABASES = _postgres_config
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
+        }
     }
-}
 
 CELERY_TASK_ALWAYS_EAGER = True
 
