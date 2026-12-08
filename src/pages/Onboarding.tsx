@@ -19,7 +19,7 @@ export function Onboarding() {
       />
 
       <header className="relative z-10 flex justify-between px-6 pt-6">
-        <Logo className="[&_span]:!text-on-dark [&_.text-g-700]:!text-on-dark-faint" />
+        <Logo onDark />
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col justify-between px-6 pb-8">

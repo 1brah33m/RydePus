@@ -36,6 +36,7 @@ export function GroupsPage() {
     useGroupJoin()
 
   const [filter, setFilter] = useState<Filter>('all')
+  const [neededSeats, setNeededSeats] = useState(1)
 
   // Refresh the live departure countdowns every 30s.
   const [, setTick] = useState(0)
@@ -84,6 +85,30 @@ export function GroupsPage() {
           <Add01Icon aria-hidden className="size-5" />
         </Link>
       </header>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Seats you need">
+        <span className="text-sm font-semibold text-muted-foreground">Seats you need:</span>
+        {[1, 2, 3, 4].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setNeededSeats(n)}
+            aria-pressed={neededSeats === n}
+            aria-label={`${n} seat${n === 1 ? '' : 's'}`}
+            className={cn(
+              'flex size-9 items-center justify-center rounded-xl border text-sm font-bold transition-colors',
+              neededSeats === n
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground',
+            )}
+          >
+            {n}
+          </button>
+        ))}
+        <span className="text-xs text-muted-foreground">
+          {neededSeats === 1 ? 'Just me' : `Me + ${neededSeats - 1} other${neededSeats === 2 ? '' : 's'}`}
+        </span>
+      </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter groups">
         {filters.map((f) => {
@@ -159,7 +184,13 @@ export function GroupsPage() {
         {visibleGroups.length > 0 ? (
           <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             {visibleGroups.map((group) => (
-              <GroupCard key={group.id} group={group} joining={joiningId === group.id} onJoin={() => requestJoin(group.id, group.remainingSeats, group.farePerSeat)} />
+              <GroupCard
+                key={group.id}
+                group={group}
+                needed={neededSeats}
+                joining={joiningId === group.id}
+                onJoin={() => requestJoin(group.id, group.remainingSeats, group.farePerSeat, neededSeats)}
+              />
             ))}
           </div>
         ) : (
@@ -219,18 +250,23 @@ function GroupCard({
   group,
   joining,
   onJoin,
+  needed = 1,
 }: {
   group: Group
   joining: boolean
   onJoin: () => void
+  needed?: number
 }) {
   const occupied = group.seatsFilled
+  const remaining = group.maxSize - occupied
   const mins = minutesToDeparture(group)
   // A member looking at their own group must see a way back in, not a Join
   // button that the server would reject with "already joined".
   const isMember = group.members.some((m) => m.isCurrentUser)
-  const joinable = !isMember && isOpenGroup(group.status, occupied, group.maxSize)
+  const hasRoomForNeeded = remaining >= needed
+  const joinable = !isMember && isOpenGroup(group.status, occupied, group.maxSize) && hasRoomForNeeded
   const leavingSoon = mins < 1
+  const showShortBy = !isMember && isOpenGroup(group.status, occupied, group.maxSize) && !hasRoomForNeeded
 
   return (
     <div className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-border bg-card p-5 transition-colors hover:border-ring">
@@ -301,6 +337,14 @@ function GroupCard({
           >
             {joining ? 'Joining…' : 'Join group'}
           </button>
+        ) : showShortBy ? (
+          <span
+            title={`You need ${needed} seats but only ${remaining} ${remaining === 1 ? 'is' : 'are'} left`}
+            aria-label={`Not enough seats: you need ${needed}, only ${remaining} left`}
+            className="shrink-0 cursor-not-allowed rounded-xl bg-muted px-5 py-2.5 text-sm font-semibold text-muted-foreground"
+          >
+            Need {needed} · {remaining} left
+          </span>
         ) : isMember ? (
           <Button size="sm" to={`/groups/${group.id}`} className="shrink-0 px-5">
             Open

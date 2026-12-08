@@ -138,13 +138,14 @@ export function FindRide() {
                 <GroupCard
                   key={group.id}
                   group={group}
+                  neededSeats={seats}
                   joining={joiningId === group.id}
                   onJoin={() =>
                     requestJoin(
                       group.id,
                       group.remainingSeats,
                       group.farePerSeat,
-                      Math.min(seats, Math.max(1, group.remainingSeats)),
+                      seats,
                     )
                   }
                 />

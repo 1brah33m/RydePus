@@ -1,26 +1,24 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * "uu" gradient from 21st.dev (Silk Blend), recolored with this project's
- * design tokens: a smooth, silky linear gradient plus the spec's faint film
- * grain overlay. Static edition — drawn once on canvas, re-drawn on resize
- * or theme change.
+ * Forest silk gradient for the auth brand panel.
+ * Drawn once on canvas, re-drawn on resize or theme change.
  *
- * Token mapping (dark→light grayscale ramp mirroring the spec):
- * backdrop --background, stops --background @ 0%, --secondary @ 32%,
- * --accent @ 100%. Angle 170, scale 68, center 50/50.
+ * Token mapping (always deep forest, both themes):
+ * backdrop --deep, stops --deep @ 0%, --g-800 @ 42%, --g-600 @ 100%.
+ * Angle 165, scale 72, center 50/50.
  */
 
-const SCALE = 68
+const SCALE = 72
 const CENTER = 50
-const ANGLE_DEG = 170
+const ANGLE_DEG = 165
 const SEED = 425513060
-// Subtle static waviness (spec wave 12 / distortion 28): slice amplitude in px.
+// Subtle static waviness: slice amplitude in px.
 const WAVE_AMP = 3.5
 
 type RGB = [number, number, number]
 
-const TOKEN_VARS = ['--background', '--secondary', '--accent'] as const
+const TOKEN_VARS = ['--deep', '--g-800', '--g-600'] as const
 
 function mulberry32(seed: number) {
   let a = seed >>> 0
@@ -116,14 +114,14 @@ function draw(
   w: number,
   h: number,
 ) {
-  const backdrop = tokens['--background']
+  const backdrop = tokens['--deep']
   const stops = [
-    { pos: 0, rgb: tokens['--background'] },
-    { pos: 32, rgb: tokens['--secondary'] },
-    { pos: 100, rgb: tokens['--accent'] },
+    { pos: 0, rgb: tokens['--deep'] },
+    { pos: 42, rgb: tokens['--g-800'] },
+    { pos: 100, rgb: tokens['--g-600'] },
   ]
 
-  // Base silk gradient along the 170deg axis, scale-mapped around the center.
+  // Base silk gradient along the 165deg axis, scale-mapped around the center.
   const rad = (ANGLE_DEG * Math.PI) / 180
   const dx = Math.sin(rad)
   const dy = -Math.cos(rad)
@@ -159,22 +157,18 @@ function draw(
   }
 }
 
-const GRAIN_SVG_URL =
-  "url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.130'/></svg>\")"
-
 /** Static CSS approximation using the project tokens (first paint fallback). */
 const FALLBACK_STYLE: React.CSSProperties = {
-  backgroundColor: 'var(--background)',
-  backgroundImage: `${GRAIN_SVG_URL}, linear-gradient(170deg, var(--background) 0%, var(--secondary) 32%, var(--accent) 100%)`,
-  backgroundSize: '120px 120px, auto',
-  backgroundBlendMode: 'overlay, normal',
+  backgroundColor: '#071e13',
+  backgroundImage:
+    'radial-gradient(120% 60% at 85% 0%, rgba(93,189,139,0.35) 0%, rgba(93,189,139,0) 55%), linear-gradient(165deg, #071e13 0%, #155a37 48%, #27865a 100%)',
 }
 
-// Fallbacks used only when a token var is entirely missing.
+// Fallbacks used only when a token var is entirely missing (forest greens).
 const FALLBACK_RGB: Record<(typeof TOKEN_VARS)[number], RGB> = {
-  '--background': [23, 23, 23],
-  '--secondary': [38, 38, 38],
-  '--accent': [64, 64, 64],
+  '--deep': [7, 30, 19],
+  '--g-800': [21, 90, 55],
+  '--g-600': [39, 134, 90],
 }
 
 export function PulseBarsGradient({ className }: { className?: string }) {
@@ -216,11 +210,6 @@ export function PulseBarsGradient({ className }: { className?: string }) {
   return (
     <div className={className} style={FALLBACK_STYLE} aria-hidden>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: GRAIN_SVG_URL, backgroundSize: '120px 120px', mixBlendMode: 'overlay' }}
-      />
     </div>
   )
 }
