@@ -91,6 +91,9 @@ function errorMessageFrom(body: ApiErrorBody | null, fallback: string): string {
   return body?.error?.message ?? body?.detail ?? body?.message ?? fallback
 }
 
+export { ApiError } from './apiError.ts'
+import { ApiError } from './apiError.ts'
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
@@ -117,7 +120,11 @@ async function parseResponse<T>(res: Response): Promise<T> {
     }
   }
   if (!res.ok) {
-    throw new Error(errorMessageFrom(data as ApiErrorBody | null, res.statusText || 'Request failed.'))
+    throw new ApiError(
+      errorMessageFrom(data as ApiErrorBody | null, res.statusText || 'Request failed.'),
+      res.status,
+      (data as ApiErrorBody | null)?.error?.code,
+    )
   }
   return data as T
 }

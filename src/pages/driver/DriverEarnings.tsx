@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Money01Icon, Calendar01Icon, ArrowRight01Icon, CreditCardIcon } from 'hugeicons-react'
 import { DriverShell } from '../../components/navigation/DriverShell'
 import { OnlineToggle } from '../../components/driver/OnlineToggle'
@@ -8,7 +9,14 @@ import { cn } from '../../utils/cn'
 const DAY_ORDER = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export function DriverEarnings() {
-  const { profile, online, history, completedTotal, setOnline } = useDriverRide()
+  const { profile, online, history, completedTotal, setOnline, refreshHistory } = useDriverRide()
+
+  // Cold data (history) is fetched on page entry — it never polls.
+  useEffect(() => {
+    void refreshHistory().catch(() => {
+      // Background retry on the next relevant entry or completion.
+    })
+  }, [refreshHistory])
 
   const completed = history.filter((t) => t.status === 'COMPLETED')
 

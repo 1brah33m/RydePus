@@ -110,7 +110,7 @@ class DriverMeView(APIView):
     permission_classes = [IsDriver]
 
     def get(self, request):
-        profile, _ = DriverProfile.objects.get_or_create(user=request.user)
+        profile, _ = DriverProfile.objects.select_related("user").get_or_create(user=request.user)
         return Response(DriverProfileSerializer(profile).data)
 
 
@@ -120,7 +120,7 @@ class DriverAvailabilityView(APIView):
     permission_classes = [IsDriver]
 
     def patch(self, request):
-        profile, _ = DriverProfile.objects.get_or_create(user=request.user)
+        profile, _ = DriverProfile.objects.select_related("user").get_or_create(user=request.user)
         serializer = DriverAvailabilitySerializer(profile, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -133,7 +133,7 @@ class DriverPayoutView(APIView):
     permission_classes = [IsDriver]
 
     def patch(self, request):
-        profile, _ = DriverProfile.objects.get_or_create(user=request.user)
+        profile, _ = DriverProfile.objects.select_related("user").get_or_create(user=request.user)
         serializer = DriverPayoutSerializer(profile, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

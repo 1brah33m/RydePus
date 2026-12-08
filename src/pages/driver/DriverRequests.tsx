@@ -6,10 +6,11 @@ import type { Trip } from '../../types'
 import { DriverShell } from '../../components/navigation/DriverShell'
 import { OnlineToggle } from '../../components/driver/OnlineToggle'
 import { useDriverRide } from '../../hooks/useDriverRide'
+import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 
 export function DriverRequests() {
-  const { online, requests, activeTrip, busy, setOnline, accept, start, complete } = useDriverRide()
+  const { online, requests, availableError, activeTrip, busy, setOnline, accept, start, complete } = useDriverRide()
   const [acceptedNotice, setAcceptedNotice] = useState<{ pickup: string; destination: string } | null>(null)
   const [acceptError, setAcceptError] = useState<string | null>(null)
 
@@ -55,6 +56,14 @@ export function DriverRequests() {
             {requests.length} pending
           </span>
         </div>
+
+        {/* Stale queue indicator: genuine refresh failures keep last-known
+            requests on screen instead of silently emptying the queue. */}
+        {online && availableError && (
+          <Alert tone="info">
+            Couldn’t refresh ride requests — showing the last update. We’ll retry automatically.
+          </Alert>
+        )}
 
         {/* Active ride lock — cannot accept another request until this ride completes */}
         {activeTrip && (
