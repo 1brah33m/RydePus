@@ -2,7 +2,7 @@ import logging
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Count, F, IntegerField, OuterRef, Q, Subquery, Sum, Value
+from django.db.models import Count, F, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -33,12 +33,44 @@ class RatingSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "trip", "created_at")
 
 
+#: Shared output formatter so the computed fare matches DecimalField exactly.
+_fare_total_field = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+
+
+def _optimized_trip_queryset(request):
+    """Trip queryset with every relation ``TripSerializer`` touches.
+
+    Fixed cost per request: trips + groups + members (with users) + buyout
+    payments + my ratings. Serializers must never add per-object queries on
+    top of this — the methods below read prefetched collections first and
+    only fall back to queries for callers that skip this helper.
+    """
+    return (
+        Trip.objects.all()
+        .select_related("created_by", "driver", "driver__driver_profile")
+        .prefetch_related(
+            Prefetch("group__members", queryset=GroupMember.objects.select_related("user")),
+            Prefetch(
+                "group__payments",
+                queryset=Payment.objects.filter(
+                    kind=Payment.Kind.GROUP_BUYOUT,
+                    status__in=[Payment.Status.PENDING, Payment.Status.SUCCESSFUL],
+                ),
+                to_attr="_buyout_payments",
+            ),
+            Prefetch("ratings", queryset=Rating.objects.filter(user=request.user), to_attr="_my_ratings"),
+        )
+    )
+
+
 class TripSerializer(serializers.ModelSerializer):
     """Serialize trip state for API responses, hydrated for the UI."""
 
     passenger_count = serializers.SerializerMethodField()
     #: Per-seat fare times every filled seat; the full amount this ride is worth.
-    fare_total = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    #: Computed from prefetched data (see ``get_fare_total``); byte-identical
+    #: to the previous DecimalField output.
+    fare_total = serializers.SerializerMethodField()
     #: Every member with the number of seats they are accountable for (their own
     #: seat plus any empty seats they bought out). Drives the driver's per-rider
     #: fare breakdown.
@@ -80,10 +112,43 @@ class TripSerializer(serializers.ModelSerializer):
 
     def get_passenger_count(self, obj):
         # Members plus any bought-out seats, so a dispatched ride is always 4.
-        return obj.group.seats_filled
+        return self._seats_filled(obj.group)
+
+    def get_fare_total(self, obj):
+        # Authoritative pricing (fare x filled seats), formatted exactly like
+        # the DecimalField this replaced — see ``_fare_total_field``.
+        return _fare_total_field.to_representation(obj.fare * self._seats_filled(obj.group))
+
+    def _seats_filled(self, group) -> int:
+        """Occupied slots without extra queries when the list/detail queryset
+        prefetched members + buyouts; falls back to the model properties."""
+        buyouts = getattr(group, "_buyout_payments", None)
+        members_cache = getattr(group, "_prefetched_objects_cache", {})
+        if buyouts is not None and "members" in members_cache:
+            filled = len(list(group.members.all())) + sum(p.seats for p in buyouts)
+            return min(group.capacity, filled)
+        return group.seats_filled
+
+    def _group_members(self, group):
+        """Members with users: prefetch cache when available, one joined query otherwise."""
+        members = group.members.all()
+        if "members" not in getattr(group, "_prefetched_objects_cache", {}):
+            members = members.select_related("user")
+        return list(members)
 
     def _committed_seats_by_payer(self, group):
-        """How many extra (bought-out) seats each payer committed to, cached per group."""
+        """How many extra (bought-out) seats each payer committed to.
+
+        Prefetched buyouts first (no query); then the per-instance cache;
+        then a single grouped query. Never one query per call site.
+        """
+        buyouts = getattr(group, "_buyout_payments", None)
+        if buyouts is not None:
+            committed: dict[int, int] = {}
+            for payment in buyouts:
+                committed[payment.payer_id] = committed.get(payment.payer_id, 0) + payment.seats
+            group._committed_seats_cache = committed
+            return committed
         cached = getattr(group, "_committed_seats_cache", None)
         if cached is not None:
             return cached
@@ -106,14 +171,20 @@ class TripSerializer(serializers.ModelSerializer):
                 "name": member.user.full_name,
                 "seats": 1 + extras.get(member.user_id, 0),
             }
-            for member in obj.group.members.select_related("user")
+            for member in self._group_members(obj.group)
         ]
 
     def get_my_seats(self, obj):
         """The requesting member's committed seats, or None if they are not on the ride."""
         request = self.context.get("request")
         user = request.user if request else None
-        if not user or not obj.group.members.filter(user=user).exists():
+        if not user:
+            return None
+        members_cache = getattr(obj.group, "_prefetched_objects_cache", {})
+        if "members" in members_cache:
+            if all(member.user_id != user.id for member in obj.group.members.all()):
+                return None
+        elif not obj.group.members.filter(user=user).exists():
             return None
         extras = self._committed_seats_by_payer(obj.group)
         return 1 + extras.get(user.id, 0)
@@ -141,6 +212,9 @@ class TripSerializer(serializers.ModelSerializer):
         return obj.created_by.full_name
 
     def get_my_rating(self, obj):
+        mine = getattr(obj, "_my_ratings", None)
+        if mine is not None:
+            return mine[0].stars if mine else None
         user = self.context.get("request").user
         rating = Rating.objects.filter(trip=obj, user=user).first()
         return rating.stars if rating else None
@@ -207,14 +281,27 @@ class TripListCreateView(APIView):
     permission_classes = [IsStudent]
 
     def get(self, request):
-        trips = Trip.objects.filter(Q(created_by=request.user) | Q(group__members__user=request.user)).distinct()
+        trips = (
+            _optimized_trip_queryset(request)
+            .filter(Q(created_by=request.user) | Q(group__members__user=request.user))
+            .distinct()
+        )
         return Response(TripSerializer(trips, many=True, context={"request": request}).data)
 
     def post(self, request):
         serializer = TripCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        trip = serializer.save()
+        created = serializer.save()
+        # Re-fetch through the optimized queryset so the 201 body costs a
+        # fixed handful of queries instead of per-object lookups.
+        trip = _optimized_trip_queryset(request).get(pk=created.pk)
         return Response(TripSerializer(trip, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+def _serialize_trip(request, trip_id):
+    """Serialize one trip through the optimized queryset (fixed query cost)."""
+    trip = _optimized_trip_queryset(request).get(pk=trip_id)
+    return TripSerializer(trip, context={"request": request}).data
 
 
 def _driver_profile(request) -> DriverProfile:
@@ -273,14 +360,14 @@ class AvailableTripListView(APIView):
             .values("total")
         )
         trips = (
-            Trip.objects.filter(status=Trip.Status.PENDING, driver__isnull=True)
+            _optimized_trip_queryset(request)
+            .filter(status=Trip.Status.PENDING, driver__isnull=True)
             .annotate(
                 _members=Coalesce(Subquery(member_count, output_field=IntegerField()), Value(0)),
                 _bought=Coalesce(Subquery(bought_seats, output_field=IntegerField()), Value(0)),
             )
             .annotate(_taken=F("_members") + F("_bought"))
             .filter(_taken__gte=F("group__capacity"))
-            .select_related("group", "created_by", "driver")
         )
         return Response(TripSerializer(trips, many=True, context={"request": request}).data)
 
@@ -291,7 +378,7 @@ class AssignedTripListView(APIView):
     permission_classes = [IsDriver]
 
     def get(self, request):
-        trips = Trip.objects.filter(
+        trips = _optimized_trip_queryset(request).filter(
             driver=request.user,
             status__in=[Trip.Status.ACCEPTED, Trip.Status.IN_PROGRESS],
         )
@@ -304,7 +391,7 @@ class DriverTripHistoryView(APIView):
     permission_classes = [IsDriver]
 
     def get(self, request):
-        trips = Trip.objects.filter(
+        trips = _optimized_trip_queryset(request).filter(
             driver=request.user,
             status__in=[Trip.Status.COMPLETED, Trip.Status.CANCELLED],
         )
@@ -351,7 +438,7 @@ class TripAcceptView(APIView):
                 Notification.Type.TRIP_UPDATE,
             )
 
-        return Response(TripSerializer(trip, context={"request": request}).data)
+        return Response(_serialize_trip(request, trip.pk))
 
 
 class StudentTripCancelView(APIView):
@@ -388,7 +475,7 @@ class StudentTripCancelView(APIView):
             trip.status = Trip.Status.CANCELLED
             trip.save(update_fields=["status", "updated_at"])
 
-        return Response(TripSerializer(trip, context={"request": request}).data)
+        return Response(_serialize_trip(request, trip.pk))
 
     def _driver_cancel(self, request, trip_id):
         with transaction.atomic():
@@ -430,7 +517,7 @@ class StudentTripCancelView(APIView):
                 Notification.Type.TRIP_UPDATE,
             )
 
-        return Response(TripSerializer(trip, context={"request": request}).data)
+        return Response(_serialize_trip(request, trip.pk))
 
 
 class TripStatusUpdateView(APIView):
@@ -502,7 +589,7 @@ class TripStatusUpdateView(APIView):
             profile.availability_status = DriverProfile.AvailabilityStatus.ONLINE
             profile.save(update_fields=["availability_status", "updated_at"])
 
-        return Response(TripSerializer(trip, context={"request": request}).data)
+        return Response(_serialize_trip(request, trip.pk))
 
 
 class RateTripView(APIView):

@@ -112,7 +112,20 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Run concurrency + integration tests against PostgreSQL
-        run: python -m pytest -q -m "concurrency or integration" -p no:cacheprovider
+        run: python -m pytest -q -m "concurrency or integration" -p no:cacheprovider -rs
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
+          TEST_USE_POSTGRES: "1"
+          DATABASE_URL: postgres://campus_keke:campus_keke_dev_password@localhost:5432/campus_keke
+
+      - name: Fail if PostgreSQL concurrency tests were skipped
+        # The row-locking backstop is only proven when these tests genuinely run.
+        # A skip here means PostgreSQL was not actually used — fail loudly.
+        run: |
+          OUT=$(python -m pytest -q -m "concurrency" -p no:cacheprovider -rs)
+          echo "$OUT"
+          echo "$OUT" | grep -q "SKIPPED" && { echo "Concurrency tests skipped: PostgreSQL was not used."; exit 1; } || true
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+          TEST_USE_POSTGRES: "1"
           DATABASE_URL: postgres://campus_keke:campus_keke_dev_password@localhost:5432/campus_keke
