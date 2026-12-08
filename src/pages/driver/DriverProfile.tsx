@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckmarkBadge01Icon, Car01Icon, HelpCircleIcon, Logout01Icon, Mail01Icon, Moon01Icon, Call02Icon, StarIcon } from 'hugeicons-react'
 import { useAuth } from '../../context/AuthContext'
@@ -25,9 +25,19 @@ function nameInitials(fullName: string): string {
 export function DriverProfile() {
   const { logout } = useAuth()
   const navigate = useNavigate()
-  const { profile, history, savePayoutDetails } = useDriverRide()
+  const { profile, history, savePayoutDetails, refreshProfile, refreshHistory } = useDriverRide()
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+
+  // Account data (profile) and cold data (history) refresh on page entry.
+  useEffect(() => {
+    void refreshProfile().catch(() => {
+      // Warm loop retries in the background.
+    })
+    void refreshHistory().catch(() => {
+      // Retried on the next relevant entry or trip completion.
+    })
+  }, [refreshProfile, refreshHistory])
 
   const fullName = profile?.full_name ?? 'Driver'
   const statusText =
