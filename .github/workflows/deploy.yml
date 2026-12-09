@@ -1,0 +1,77 @@
+name: Deploy to Coolify
+
+# Deploys the merged monorepo (Django + Vite SPA, single image) to the
+# `rydepus-api` Coolify application after CI passes on main.
+#
+# Required repository secret (owner: repo Settings → Secrets → Actions):
+#   COOLIFY_TOKEN  — API token with ONLY the `deploy` permission, scoped to
+#                    the rydepus-api resource. Rotate yearly in Coolify
+#                    (Keys & Tokens → API Tokens). Never commit the value.
+#
+# Manual runs: Actions tab → "Deploy to Coolify" → Run workflow (useful for
+# redeploys without a code push, e.g. after changing Coolify env vars).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: CI gate
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy rydepus-api
+    needs: ci
+    runs-on: ubuntu-latest
+    # Push events fire ci.yml AND this workflow's `ci` gate — but GitHub still
+    # runs this file's `deploy` job on PRs too, so restrict deployment to main
+    # pushes and manual runs only.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    steps:
+      - name: Trigger Coolify deployment
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_URL: https://coolify.dimroid.com
+          APP_UUID: jt6ysorxl9crs7qeunwtyr1p
+        run: |
+          set -euo pipefail
+          if [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::COOLIFY_TOKEN secret is not set (repo Settings → Secrets → Actions)."
+            exit 1
+          fi
+          response=$(curl -sS -m 60 -w '\n%{http_code}' -X POST \
+            "$COOLIFY_URL/api/v1/deploy?uuid=$APP_UUID" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            -H "Accept: application/json")
+          body=$(printf '%s' "$response" | head -n -1)
+          code=$(printf '%s' "$response" | tail -n 1)
+          echo "Coolify response ($code): $body"
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "::error::Coolify deploy trigger failed with HTTP $code."
+            exit 1
+          fi
+          deployment_uuid=$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin)['deployments'][0]['deployment_uuid'])" 2>/dev/null || true)
+          if [ -n "$deployment_uuid" ]; then
+            echo "Deployment queued: $deployment_uuid"
+            echo "Watch it at: $COOLIFY_URL/project/7cvstfpytzh2zpndfkkhtsdl/environment/mbd4cawr1plinrbuxyr5rmpp/application/$APP_UUID/deployment/$deployment_uuid"
+          fi
+
+      - name: Wait for readiness
+        env:
+          APP_URL: https://rydepus.dimroid.com
+        run: |
+          set -euo pipefail
+          echo "Waiting for the new image to go live (up to ~10 min)..."
+          for i in $(seq 1 60); do
+            status=$(curl -sS -m 20 "$APP_URL/api/v1/health/ready/" || true)
+            echo "attempt $i: $status"
+            if printf '%s' "$status" | grep -q '"database":"ok"'; then
+              echo "✅ rydepus.dimroid.com is serving the new build (DB + Redis ready)."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Readiness never reported ok after 10 minutes. Check Coolify deployments."
+          exit 1

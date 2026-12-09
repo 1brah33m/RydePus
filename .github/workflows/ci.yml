@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Allows deploy.yml to gate on this workflow as a reusable CI unit.
+  workflow_call:
 
 env:
   PYTHON_VERSION: "3.13"
