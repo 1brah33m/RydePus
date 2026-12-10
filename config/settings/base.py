@@ -278,11 +278,17 @@ PAYSTACK_WEBHOOK_SECRET = env("PAYSTACK_WEBHOOK_SECRET", default="")
 # ---------------------------------------------------------------------------
 # These drive ``apps.core.pricing`` and are the authoritative per-seat price.
 # The client is never trusted to supply a fare: it multiplies these for display
-# only. Changing a value here reprices every group and trip immediately.
+# only. Pricing is a fixed route table (₦150 default, ₦200 on the
+# Environmental Sciences / SOA special routes); the legacy distance knobs below
+# are retained for compatibility but no longer drive fares.
 BASE_FARE = env.float("BASE_FARE", default=100)
 FARE_RATE_PER_KM = env.float("FARE_RATE_PER_KM", default=120)
 MIN_SEAT_FARE = env.float("MIN_SEAT_FARE", default=150)
 FARE_ROUNDING = env.float("FARE_ROUNDING", default=50)
+# Fixed route fares. Changing a value here reprices every group and trip that
+# is created from now on; existing bookings keep the fare stored on their row.
+DEFAULT_SEAT_FARE = env.float("DEFAULT_SEAT_FARE", default=150)
+SPECIAL_SEAT_FARE = env.float("SPECIAL_SEAT_FARE", default=200)
 
 # ---------------------------------------------------------------------------
 # API documentation (schema/Swagger/Redoc). Off by default in production.

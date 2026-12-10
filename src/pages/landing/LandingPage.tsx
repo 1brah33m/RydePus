@@ -30,26 +30,28 @@ const NAV_LINKS: { label: string; id: string }[] = [
 type PopularRoute = { from: string; to: string }
 
 const POPULAR_ROUTES: PopularRoute[] = [
-  { from: 'main-gate', to: 'hostelFemale' },
-  { from: 'hostelMale', to: 'lecture-theatre' },
-  { from: 'main-gate', to: 'lecture-theatre' },
-  { from: 'soa', to: 'hostelFemale' },
-  { from: 'ECE', to: 'hostelMale' },
-  { from: 'staff-club', to: 'main-mosque' },
+  { from: 'main-gate', to: 'female-hostel-gate' },
+  { from: 'environmental-sciences-soa', to: 'pds' },
+  { from: 'main-gate', to: 'admin-block' },
+  { from: 'environmental-sciences-soa', to: 'female-hostel-gate' },
+  { from: 'environmental-sciences-soa', to: 'ece-classroom' },
+  { from: 'main-mosque-ece', to: 'middle-block-kudirat' },
 ]
 
 /** Two-letter codes printed on the ticket stubs. */
 const STOP_CODES: Record<string, string> = {
   'main-gate': 'MG',
-  soa: 'SA',
-  EVM: 'ES',
-  ECE: 'EC',
-  hostelFemale: 'HF',
-  hostelMale: 'HM',
-  'lecture-theatre': 'LT',
-  'staff-club': 'SC',
-  CHE: 'CH',
-  'main-mosque': 'MQ',
+  'environmental-sciences-soa': 'ES',
+  'che-mech-ase': 'CH',
+  'main-mosque-ece': 'MQ',
+  'health-centre-chapel': 'HC',
+  'admin-block': 'AB',
+  'downhill-keke-stand': 'DH',
+  pds: 'PD',
+  'middle-block-kudirat': 'MB',
+  'female-hostel-gate': 'FH',
+  'mini-mart': 'MM',
+  'ece-classroom': 'EC',
 }
 
 function stopCode(id: string): string {
@@ -59,7 +61,7 @@ function stopCode(id: string): string {
 const FAQS = [
   {
     q: 'How is the fare set?',
-    a: 'Straight-line distance between your two stops, at a fixed per-km rate with a floor and rounded to the nearest ₦50. The booking card and the fare board below run the same function — what you see is what the group pays per seat.',
+    a: 'Fixed per route: ₦150 per seat by default, ₦200 on the six Environmental Sciences / SOA special routes. The booking card and the fare board run the same function — what you see is what the group pays per seat.',
   },
   {
     q: 'Why four seats?',
@@ -67,7 +69,7 @@ const FAQS = [
   },
   {
     q: 'Who can ride or drive?',
-    a: 'Riders are verified students. Drivers are students or campus operators whose identity and keke have been checked. Only the ten listed stops are served.',
+    a: 'Riders are verified students. Drivers are students or campus operators whose identity and keke have been checked. Only the listed stops are served.',
   },
   {
     q: 'Where do I track my trip?',
@@ -280,7 +282,7 @@ function Navbar() {
 function HeroSection() {
   const navigate = useNavigate()
   const [pickup, setPickup] = useState('main-gate')
-  const [destination, setDestination] = useState('hostelFemale')
+  const [destination, setDestination] = useState('female-hostel-gate')
   const [touched, setTouched] = useState(false)
   const fares = useMemo(() => POPULAR_ROUTES.map((r) => perSeatFare(r.from, r.to)), [])
   const minFare = Math.min(...fares)
@@ -304,7 +306,7 @@ function HeroSection() {
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
             Main Gate, hostels, lecture halls. Fares run {formatCurrency(minFare)} to{' '}
-            {formatCurrency(maxFare)} per seat, set by distance and shown before you join.
+            {formatCurrency(maxFare)} per seat, fixed per route and shown before you join.
           </p>
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <button
@@ -727,7 +729,7 @@ function StepsSection() {
 function EarnSection() {
   const navigate = useNavigate()
   const [trips, setTrips] = useState(6)
-  const avgSeat = useMemo(() => perSeatFare('main-gate', 'hostelFemale'), [])
+  const avgSeat = useMemo(() => perSeatFare('main-gate', 'female-hostel-gate'), [])
   const weekly = trips * 5 * avgSeat * 4
   const spring = useSpring(weekly, { stiffness: 120, damping: 20 })
   const reduce = useReducedMotion()

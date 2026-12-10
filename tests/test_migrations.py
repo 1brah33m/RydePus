@@ -143,13 +143,22 @@ def test_removed_landmarks_are_absent_from_the_canonical_list():
 
 
 def test_canonical_list_matches_the_frontend_landmarks():
-    """The list here must not drift from CAMPUS_LOCATIONS in the frontend."""
+    """The backend location table must not drift from CAMPUS_LOCATIONS.
+
+    ``apps.core.locations`` is the backend source of truth for landmarks and
+    pricing; this guards the frontend/backend contract. (Migration 0005's
+    frozen ``CANONICAL_NAMES`` intentionally still holds the pre-redesign
+    landmarks — history is not rewritten.)
+    """
+    from apps.core.locations import CAMPUS_LOCATIONS
+
     frontend = Path(__file__).resolve().parents[1] / "src" / "config" / "locations.ts"
     if not frontend.exists():
         pytest.skip("frontend not present in this checkout")
-    names = re.findall(r"name: '([^']+)'", frontend.read_text(encoding="utf-8"))
-    # Only the CAMPUS_LOCATIONS entries, which all precede LOCATION_COORDS.
-    assert tuple(names[: len(MIGRATION.CANONICAL_NAMES)]) == MIGRATION.CANONICAL_NAMES
+    text = frontend.read_text(encoding="utf-8")
+    names = re.findall(r"name: '([^']+)'", text) + re.findall(r'name: "([^"]+)"', text)
+    assert set(names) == set(CAMPUS_LOCATIONS.values())
+    assert len(names) == len(CAMPUS_LOCATIONS)
 
 
 # ---------------------------------------------------------------------------

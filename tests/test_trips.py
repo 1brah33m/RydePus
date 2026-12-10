@@ -42,7 +42,7 @@ def test_student_can_create_trip_once_group_is_full(student_user, student_client
             "group": group.id,
             "pickup_location": "Main Gate",
             "destination": "Faculty Block",
-            "fare": 200,
+            "fare": "150.00",
         },
         format="json",
     )
@@ -55,7 +55,7 @@ def test_student_can_create_trip_once_group_is_full(student_user, student_client
     assert body["status"] == "PENDING"
     assert body["passenger_count"] == 4
     # The whole ride is worth fare x every filled seat, not a single seat.
-    assert body["fare_total"] == "800.00"
+    assert body["fare_total"] == "600.00"
     # Each passenger is accountable for their own single seat.
     assert body["my_seats"] == 1
     assert len(body["passengers"]) == 4
@@ -132,7 +132,7 @@ def test_trip_cannot_be_dispatched_for_a_partial_group(student_user, student_cli
             "group": group.id,
             "pickup_location": "Main Gate",
             "destination": "Faculty Block",
-            "fare": 200,
+            "fare": "150.00",
         },
         format="json",
     )
@@ -155,7 +155,7 @@ def test_second_trip_is_rejected_for_an_already_dispatched_group(student_user, s
         "group": group.id,
         "pickup_location": "Gate",
         "destination": "Hostel",
-        "fare": 200,
+        "fare": "150.00",
     }
 
     first = student_client.post(TRIPS_URL, payload, format="json")
@@ -182,7 +182,7 @@ def test_trip_is_rejected_for_a_group_that_already_completed_a_ride(student_user
         "group": group.id,
         "pickup_location": "Main Gate",
         "destination": "Hostel Block",
-        "fare": 200,
+        "fare": "150.00",
     }
 
     first = student_client.post(TRIPS_URL, payload, format="json")
@@ -217,7 +217,7 @@ def test_trip_can_be_created_again_after_a_cancelled_ride(student_user, student_
         "group": group.id,
         "pickup_location": "Main Gate",
         "destination": "Hostel Block",
-        "fare": 200,
+        "fare": "150.00",
     }
 
     first = student_client.post(TRIPS_URL, payload, format="json")

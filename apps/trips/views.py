@@ -260,6 +260,17 @@ class TripCreateSerializer(serializers.ModelSerializer):
 
         return value
 
+    def validate(self, attrs):
+        group = attrs.get("group")
+        fare = attrs.get("fare")
+        if group is not None and fare is not None and group.pk:
+            expected = group.fare_per_seat
+            if Decimal(str(fare)) != Decimal(str(expected)):
+                raise serializers.ValidationError(
+                    {"fare": f"Fare must be {expected} ({group.fare_per_seat} per seat for this route)."}
+                )
+        return attrs
+
     def create(self, validated_data):
         user = self.context["request"].user
         # Lock the group while creating the trip so this legacy path serializes
