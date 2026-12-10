@@ -59,12 +59,8 @@ def per_seat_fare(
     """
     if pickup_location is not None or destination is not None:
         if is_special_route(pickup_location, destination):
-            return Decimal(str(getattr(settings, "SPECIAL_SEAT_FARE", FALLBACK_SPECIAL_FARE))).quantize(
-                Decimal("0.01")
-            )
-        return Decimal(str(getattr(settings, "DEFAULT_SEAT_FARE", FALLBACK_DEFAULT_FARE))).quantize(
-            Decimal("0.01")
-        )
+            return Decimal(str(getattr(settings, "SPECIAL_SEAT_FARE", FALLBACK_SPECIAL_FARE))).quantize(Decimal("0.01"))
+        return Decimal(str(getattr(settings, "DEFAULT_SEAT_FARE", FALLBACK_DEFAULT_FARE))).quantize(Decimal("0.01"))
     return Decimal(str(getattr(settings, "DEFAULT_SEAT_FARE", FALLBACK_DEFAULT_FARE))).quantize(Decimal("0.01"))
 
 

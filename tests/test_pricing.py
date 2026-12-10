@@ -84,9 +84,7 @@ def test_special_set_has_exactly_six_partners():
 def test_default_routes_cost_150(pickup, destination):
     assert route_per_seat_fare(pickup, destination) == Decimal("150.00")
     assert is_special_route(pickup, destination) is False
-    assert per_seat_fare(None, None, None, None, pickup_location=pickup, destination=destination) == Decimal(
-        "150.00"
-    )
+    assert per_seat_fare(None, None, None, None, pickup_location=pickup, destination=destination) == Decimal("150.00")
 
 
 @pytest.mark.parametrize(
