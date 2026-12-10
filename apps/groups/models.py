@@ -118,8 +118,10 @@ class Group(models.Model):
     def fare_per_seat(self):
         """The authoritative per-seat price for this route.
 
-        Computed from the coordinates stored on the group so the server, not
-        the client, decides what a seat costs.
+        Fixed route pricing from the stored location names (see
+        ``apps.core.locations``): ₦200 on the Environmental Sciences / SOA
+        special routes, ₦150 everywhere else. The server, not the client,
+        decides what a seat costs.
         """
         from apps.core.pricing import per_seat_fare
 
@@ -128,6 +130,8 @@ class Group(models.Model):
             self.pickup_lng,
             self.destination_lat,
             self.destination_lng,
+            pickup_location=self.pickup_location,
+            destination=self.destination,
         )
 
     @property

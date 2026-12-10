@@ -118,18 +118,21 @@ Throttle rates are set server-side via env (`DRF_THROTTLE_ANON`,
     (`null` for a driver). The student's "Pay your fare" card shows
     `my_seats * fare`, matching the per-passenger total the driver sees. Driver
     earnings sum `fare_total` across completed trips, not a single seat's fare.
-  - Buyout amounts are computed from the group's own coordinates; client-supplied
+  - Buyout amounts are computed from the group's own route fare; client-supplied
     amounts are ignored entirely. A buyout is one consolidated charge for the
     whole share: the student's own seat plus the empty seats they are filling.
     The own seat is billed only on the student's first buyout in a group, so a
     later top-up charges only the extra seats. `seats` on the payment still
     records the empty seats covered; the amount uses
     `(seats + own_seat_due) * fare_per_seat`.
-- Fares come from `apps.core.pricing`, driven by `BASE_FARE`,
-  `FARE_RATE_PER_KM`, `MIN_SEAT_FARE` and `FARE_ROUNDING`. Groups expose the
+- Fares come from `apps.core.pricing`, driven by the fixed route table in
+  `apps.core.locations` (`DEFAULT_SEAT_FARE`, `SPECIAL_SEAT_FARE`): ₦150 per
+  seat by default, ₦200 on the six Environmental Sciences / SOA special
+  routes (either direction). Groups expose the
   authoritative `fare_per_seat`, `fare_total`, `remaining_seats` and the
   per-user `own_seat_paid` flag (true once the requesting member's own seat has
-  been covered by a buyout).
+  been covered by a buyout). Trip creation validates `fare` against the
+  group's `fare_per_seat` and rejects manipulated values.
 - A buyout may take any number of a group's empty seats (`1..remaining`).
   Taking all of them makes the group dispatchable; taking fewer leaves those
   seats open for other passengers.

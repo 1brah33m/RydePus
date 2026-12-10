@@ -1,11 +1,15 @@
-import { coordsFor, getLocation } from './locations'
+import { coordsFor, findLocation, getLocation } from './locations'
 
 /**
- * Dynamic route pricing.
+ * Fixed route pricing — mirrors the backend (`apps/core/locations.py`,
+ * `apps/core/pricing.py`), which is the single source of truth.
  *
- * Fares are computed from the straight-line distance between campus points at
- * request time, then rounded to a friendly naira figure. This replaces the old
- * fixed per-seat constant that used to be seeded from the mock layer.
+ * - Default: ₦150 per seat for every valid route.
+ * - Special: ₦200 per seat when one endpoint is Environmental Sciences / SOA
+ *   and the other is a special partner, in either direction.
+ *
+ * Coordinates are kept only for distance display (km/mins); they never
+ * decide the fare.
  */
 
 export const CURRENCY = 'NGN'
@@ -14,10 +18,39 @@ export const CURRENCY = 'NGN'
 export const MAX_GROUP_SIZE = 4
 export const GROUP_SEATS = MAX_GROUP_SIZE
 
-const BASE_FARE = 100
-const RATE_PER_KM = 120
-const MIN_FARE = 150
-const ROUNDING = 50
+export const DEFAULT_SEAT_FARE = 150
+export const SPECIAL_SEAT_FARE = 200
+
+const ENV_SCIENCES_SOA_ID = 'environmental-sciences-soa'
+
+const SPECIAL_PARTNER_IDS: ReadonlySet<string> = new Set([
+  'middle-block-kudirat',
+  'female-hostel-gate',
+  'pds',
+  'admin-block',
+  'downhill-keke-stand',
+  'ece-classroom',
+])
+
+/** Canonical id for a frontend id or backend display name. */
+function canonicalId(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const direct = getLocation(trimmed)
+  if (direct) return direct.id
+  return findLocation(trimmed).id ?? null
+}
+
+/** True when the pair is hub <-> special partner (either direction). */
+export function isSpecialRoute(pickupIdOrName: string, destinationIdOrName: string): boolean {
+  const a = canonicalId(pickupIdOrName)
+  const b = canonicalId(destinationIdOrName)
+  if (!a || !b) return false
+  return (
+    (a === ENV_SCIENCES_SOA_ID && SPECIAL_PARTNER_IDS.has(b)) ||
+    (b === ENV_SCIENCES_SOA_ID && SPECIAL_PARTNER_IDS.has(a))
+  )
+}
 
 const EARTH_RADIUS_KM = 6371
 
@@ -25,7 +58,7 @@ function toRadians(deg: number): number {
   return (deg * Math.PI) / 180
 }
 
-/** Straight-line distance between two campus points, in kilometres. */
+/** Straight-line distance between two campus points, in kilometres (display only). */
 export function distanceKm(pickupId: string, destinationId: string): number | null {
   const a = coordsFor(pickupId)
   const b = coordsFor(destinationId)
@@ -40,18 +73,12 @@ export function distanceKm(pickupId: string, destinationId: string): number | nu
   return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
 }
 
-function roundTo(n: number, step: number): number {
-  return Math.round(n / step) * step
-}
-
 /**
- * Fare per seat for a route. Uses distance when coordinates are known, and a
- * flat default otherwise.
+ * Fare per seat for a route. Fixed table: ₦200 on the six
+ * Environmental Sciences / SOA special routes, ₦150 everywhere else.
  */
 export function perSeatFare(pickupId: string, destinationId: string): number {
-  const km = distanceKm(pickupId, destinationId)
-  if (km === null) return MIN_FARE
-  return Math.max(MIN_FARE, roundTo(BASE_FARE + km * RATE_PER_KM, ROUNDING))
+  return isSpecialRoute(pickupId, destinationId) ? SPECIAL_SEAT_FARE : DEFAULT_SEAT_FARE
 }
 
 /**
@@ -68,7 +95,7 @@ export function fareQuote(pickupId: string, destinationId: string) {
   return {
     perSeat,
     distanceKm: distanceKm(pickupId, destinationId),
-    groupOfFour: groupFare(pickupId, destinationId),
+    groupOfFour: perSeat * GROUP_SEATS,
   }
 }
 

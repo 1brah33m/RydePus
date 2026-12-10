@@ -1,18 +1,9 @@
 """Server-authoritative fare calculation.
 
-Fares used to be computed in the browser (``src/config/pricing.ts``), which
-meant the client decided what a seat cost and the API simply stored whatever
-amount it was handed. Pricing now lives here so a group's buyout total can be
-computed from the route the server already holds.
-
-The formula is kept byte-for-byte equivalent to the former frontend
-implementation so quotes do not shift when the client stops computing them:
-
-    fare = max(MIN_FARE, round_to_nearest(BASE_FARE + km * RATE_PER_KM, ROUNDING))
-
-Coordinates are the source of truth. ``Group``/``Trip`` persist
-``pickup_lat/lng`` and ``destination_lat/lng``, so a quote needs no extra
-lookup table.
+The backend is the single source of truth for trip pricing. Fares are fixed
+per route (see ``apps.core.locations``): ₦150 per seat by default, ₦200 per
+seat on the six Environmental Sciences / SOA special routes. The client only
+multiplies these for display and is never trusted to supply a fare.
 """
 
 from __future__ import annotations
@@ -21,6 +12,16 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+
+from apps.core.locations import (
+    DEFAULT_SEAT_FARE as FALLBACK_DEFAULT_FARE,
+)
+from apps.core.locations import (
+    SPECIAL_SEAT_FARE as FALLBACK_SPECIAL_FARE,
+)
+from apps.core.locations import (
+    is_special_route,
+)
 
 EARTH_RADIUS_KM = 6371
 
@@ -46,25 +47,25 @@ def per_seat_fare(
     pickup_lng: float | None,
     destination_lat: float | None,
     destination_lng: float | None,
+    pickup_location: str | None = None,
+    destination: str | None = None,
 ) -> Decimal:
     """Price a single seat for a route.
 
-    Falls back to ``MIN_FARE`` when coordinates are unknown, matching the
-    frontend's behaviour for a route with no known distance.
+    Fixed route pricing: ₦200 on Environmental Sciences / SOA special routes,
+    ₦150 everywhere else. Location names (or stable ids) decide the fare;
+    coordinates are ignored for pricing and kept only for display/legacy use.
+    Unknown or missing locations fall back to the default fare.
     """
-    minimum = Decimal(str(settings.MIN_SEAT_FARE))
-    if None in (pickup_lat, pickup_lng, destination_lat, destination_lng):
-        return minimum
-
-    km = distance_km(
-        float(pickup_lat),
-        float(pickup_lng),
-        float(destination_lat),
-        float(destination_lng),
-    )
-    raw = Decimal(str(settings.BASE_FARE)) + Decimal(str(km)) * Decimal(str(settings.FARE_RATE_PER_KM))
-    rounded = _round_to(raw, Decimal(str(settings.FARE_ROUNDING)))
-    return max(minimum, rounded).quantize(Decimal("0.01"))
+    if pickup_location is not None or destination is not None:
+        if is_special_route(pickup_location, destination):
+            return Decimal(str(getattr(settings, "SPECIAL_SEAT_FARE", FALLBACK_SPECIAL_FARE))).quantize(
+                Decimal("0.01")
+            )
+        return Decimal(str(getattr(settings, "DEFAULT_SEAT_FARE", FALLBACK_DEFAULT_FARE))).quantize(
+            Decimal("0.01")
+        )
+    return Decimal(str(getattr(settings, "DEFAULT_SEAT_FARE", FALLBACK_DEFAULT_FARE))).quantize(Decimal("0.01"))
 
 
 def total_fare(per_seat: Decimal, seats: int) -> Decimal:

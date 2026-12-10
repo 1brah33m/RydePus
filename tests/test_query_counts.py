@@ -292,7 +292,7 @@ def test_trip_create_query_budget():
                 "group": group.id,
                 "pickup_location": "Gate",
                 "destination": "Market",
-                "fare": "250.00",
+                "fare": "150.00",
             },
             format="json",
         )
