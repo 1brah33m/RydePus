@@ -43,8 +43,8 @@ export function ReturningSplash() {
 
   const name = student ? firstName(student.fullName) : null
   const isDriver = role === 'driver'
-  const fare = perSeatFare('main-gate', 'hostelFemale')
-  const km = distanceKm('main-gate', 'hostelFemale')
+  const fare = perSeatFare('main-gate', 'female-hostel-gate')
+  const km = distanceKm('main-gate', 'female-hostel-gate')
   const mins = km === null ? null : Math.max(5, Math.round(km * 8 + 3))
 
   const rise = (delay: number) =>

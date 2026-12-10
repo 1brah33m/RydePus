@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import {
-  ArrowDown01Icon,
   ArrowRight01Icon,
   ArrowUpDownIcon,
   Cancel01Icon,
@@ -13,6 +12,7 @@ import {
 } from 'hugeicons-react'
 import { cn } from '../../utils/cn'
 import { RMark } from '../../components/ui/Logo'
+import { LocationDropdown } from '../../components/ui/LocationDropdown'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../../components/ui/accordion'
 import { CAMPUS_LOCATIONS } from '../../config/locations'
 import { distanceKm, perSeatFare } from '../../config/pricing'
@@ -362,40 +362,31 @@ function BookingCard({
 
   const showHint = touched && !quote
 
-  const fieldWrap =
-    'flex items-center gap-2 rounded-lg border border-border bg-background py-1.5 pl-1.5 pr-3 transition-colors focus-within:border-ring'
-  const fieldSelect = (filled: boolean) =>
-    cn(
-      'w-full appearance-none bg-transparent py-2 text-[15px] outline-none',
-      filled ? 'font-medium text-foreground' : 'text-muted-foreground',
-    )
+  const stopOptions = useMemo(
+    () => CAMPUS_LOCATIONS.map((l) => ({ value: l.id, label: l.name })),
+    [],
+  )
 
   return (
     <div className="w-full max-w-md rounded-xl border border-border bg-card text-card-foreground shadow-sm">
       <div className="p-5 sm:p-6">
         <div>
-          <label htmlFor="pickup" className="block font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <p id="pickup-label" className="block font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             From
-          </label>
-          <div className={cn(fieldWrap, 'mt-1.5')}>
+          </p>
+          <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-background py-1.5 pl-1.5 pr-3 transition-colors hover:border-hatch focus-within:border-ring">
             <span aria-hidden className="flex h-9 w-11 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-xs font-bold tabular-nums">
               {stopCode(pickup)}
             </span>
-            <select
-              id="pickup"
+            <LocationDropdown
+              ariaLabel="Pickup stop"
+              placeholder="Select stop"
               value={pickup}
-              onChange={(e) => onRouteChange(e.target.value, destination)}
-              className={fieldSelect(Boolean(pickup))}
-              aria-label="Pickup stop"
-            >
-              <option value="">Select stop</option>
-              {CAMPUS_LOCATIONS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-            <ArrowDown01Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              options={stopOptions}
+              codeFor={stopCode}
+              excludeValue={destination || undefined}
+              onChange={(v) => onRouteChange(v, destination)}
+            />
           </div>
         </div>
 
@@ -414,28 +405,22 @@ function BookingCard({
         </div>
 
         <div>
-          <label htmlFor="destination" className="block font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <p id="destination-label" className="block font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             To
-          </label>
-          <div className={cn(fieldWrap, 'mt-1.5')}>
+          </p>
+          <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-background py-1.5 pl-1.5 pr-3 transition-colors hover:border-hatch focus-within:border-ring">
             <span aria-hidden className="flex h-9 w-11 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-xs font-bold tabular-nums">
               {stopCode(destination)}
             </span>
-            <select
-              id="destination"
+            <LocationDropdown
+              ariaLabel="Destination stop"
+              placeholder="Select stop"
               value={destination}
-              onChange={(e) => onRouteChange(pickup, e.target.value)}
-              className={fieldSelect(Boolean(destination))}
-              aria-label="Destination stop"
-            >
-              <option value="">Select stop</option>
-              {CAMPUS_LOCATIONS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-            <ArrowDown01Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              options={stopOptions}
+              codeFor={stopCode}
+              excludeValue={pickup || undefined}
+              onChange={(v) => onRouteChange(pickup, v)}
+            />
           </div>
         </div>
 
