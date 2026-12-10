@@ -14,7 +14,7 @@ interface AuthSplitLayoutProps {
 }
 
 const SHOWCASE_FROM = 'main-gate'
-const SHOWCASE_TO = 'hostelFemale'
+const SHOWCASE_TO = 'female-hostel-gate'
 
 /**
  * Two-column auth shell. Single centered column on mobile, brand panel +
